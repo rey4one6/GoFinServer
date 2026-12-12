@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Library.Name}} · {{.ServerName}}</title>
+<link rel="icon" type="image/png" href="{{.Favicon}}">
+{{template "styles" .}}
+{{template "tvhead" .}}
+</head>
+<body class="{{.Theme}}" style="--accent: {{.Accent}}">
+<div class="wrap">
+<header>
+  <a class="brand" href="/"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="64" height="48" role="img" aria-label="GoFin shark fin logo"><path d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z" fill="#00C8FF"/></svg><span class="word">GO<b>FIN</b></span></a>
+  <span class="spacer"></span>
+  <form class="search" method="get" action="/">
+    <input type="search" name="q" placeholder="Search the library…" value="">
+  </form>
+  <span class="clock" data-clock></span>
+</header>
+<main>
+  <p class="backlink"><a href="/">← Libraries</a></p>
+  <section class="v51 v51-wall" data-v51>
+    <div class="v51-head"><span><b>{{.Library.Name}}</b></span>{{if .Items}}<span>{{len .Items}} titles</span>{{end}}</div>
+    {{if .Items}}
+    <div class="v51-cols">
+      <div class="rail pane">
+        <div class="pane-label">{{.Library.Name}}</div>
+        <div class="rail-poster">
+          <div class="rail-layer"><img data-rail-img src="" alt=""></div>
+          <div class="rail-layer show" data-rail-ph><div class="rail-ph">{{logo}}<div class="ph-title" data-rail-ph-title></div><div class="ph-year" data-rail-ph-year></div></div></div>
+        </div>
+        <div class="rail-under" data-rail-under></div>
+      </div>
+      <div class="v51-window">
+        {{range .Items}}
+        <a class="v51-row" href="/web/item/{{.ID}}" data-poster="{{posterurl .}}" data-name="{{.Name}}" data-sub="{{.ProductionYear}}{{if .ChildCount}} · {{.ChildCount}} items{{end}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}{{if .CommunityRating}} · ★ {{rating .CommunityRating}}{{end}}">
+          <span class="r-title">{{.Name}}</span>
+          <span class="r-sub">{{.ProductionYear}}{{if .ChildCount}} · {{.ChildCount}} items{{end}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}{{if .CommunityRating}} · ★ {{rating .CommunityRating}}{{end}}{{if .Genres}} · {{join ", " .Genres}}{{end}}</span>
+          <span class="row-badges" hidden>{{badges .}}</span>
+        </a>
+        {{end}}
+      </div>
+    </div>
+    <div class="v51-foot"><span class="v51-hint">↑ ↓ to browse · Enter to open</span>{{if .Items}}<span class="v51-count">{{len .Items}} titles</span>{{end}}</div>
+    {{else}}<div class="empty">This library is empty.</div>{{end}}
+  </section>
+</main>
+</div>
+{{template "scripts" .}}
+<script>
+(function () {
+  /* Escape goes back to the library menu. */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") window.location.href = "/";
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Continue Watching · {{.ServerName}}</title>
+<link rel="icon" type="image/png" href="{{.Favicon}}">
+{{template "iphone-webapp" .}}
+{{template "iphone-styles" .}}
+</head>
+<body>
+<div class="app">
+  {{template "iphone-brand" .}}
+
+  <a class="backlink" href="{{.BackHref}}">{{.BackLabel}}</a>
+
+  <div class="sectionhead">
+    <h2>Continue Watching</h2>
+    {{if .Rows}}<span class="count">{{len .Rows}} titles</span>{{end}}
+  </div>
+
+  {{/* The player stands at the head of the page,
+       built on the first row tap — the preview's
+       openPlayer, in this face's page terms: the
+       tapped row's facts ride its data attributes,
+       and the player script below builds the same
+       player the item page builds, for the tapped
+       title, resumed at the row's time in. No
+       detail screen stands between the list and
+       the player. */}}
+  <div id="player-slot" data-user-id="{{.UserID}}" data-container=""></div>
+  <div class="playnote" id="playnote" hidden></div>
+
+  {{if .Rows}}
+  <div>
+    {{range .Rows}}
+    {{$vcodec := ""}}{{if .Item.MediaSources}}{{range (index .Item.MediaSources 0).MediaStreams}}{{if eq .Type "Video"}}{{$vcodec = .Codec}}{{end}}{{end}}{{end}}
+    <button type="button" class="rowitem" data-unfinished-row data-item-id="{{.Item.ID}}" data-container="{{.Item.Container}}" data-video-codec="{{$vcodec}}" data-src="{{streamurl .Item}}" data-media-source-id="{{if .Item.MediaSources}}{{(index .Item.MediaSources 0).ID}}{{end}}" data-resume-ticks="{{.ResumeTicks}}">
+      {{if posterurl .Item}}<img src="{{posterurl .Item}}" alt="">{{else}}<span class="thumb-ph">{{logo}}</span>{{end}}
+      <span><span class="t">{{.Title}}</span><span class="s"><span class="u-time">{{.TimeIn}}</span>{{if .Codec}} · <span class="u-codec">{{.Codec}}</span>{{end}}</span></span>
+      <span class="chev">▶</span>
+    </button>
+    {{end}}
+  </div>
+  {{else}}
+  <div class="empty">Nothing in Continue Watching — everything here is finished.</div>
+  {{end}}
+</div>
+{{template "iphone-tabs" .}}
+{{template "iphone-clock" .}}
+{{template "iphone-cw-player" .}}
+</body>
+</html>
+
+{{define "iphone-cw-player"}}
+<script>
+(function () {
+  var slot = document.getElementById("player-slot");
+  if (!slot) return;
+  var userId = slot.getAttribute("data-user-id") || "";
+
+  /* One player, retargeted per tap: the item page's
+     player (Phase 2aj and its corrections) with the
+     item facts carried by the tapped row instead of
+     the page. The reporting, the fullscreen entry,
+     the direct-to-transcode fallback and the stall
+     watchdog are the item page's own; what this page
+     does not carry is the item page's furniture —
+     no subtitle menu, no thumbs — so those blocks
+     are absent, not disabled. */
+  var itemId = "";
+  var directSrc = "";
+  var mediaSourceId = "";
+  var video = null;
+  var fellBack = false;
+  var wantedPlay = false;
+  var started = false;   /* a play session is being reported */
+  var stopped = false;   /* its Stopped report has gone out */
+  var playSessionId = "";
+  var progressTimer = null;
+  var watchdog = null;
+
+  function ticksNow() {
+    return video ? Math.floor(video.currentTime * 10000000) : 0;
+  }
+  function report(path, posTicks, paused, beacon) {
+    var body = JSON.stringify({
+      ItemId: itemId, PlaySessionId: playSessionId,
+      MediaSourceId: mediaSourceId, PositionTicks: posTicks,
+      IsPaused: !!paused, PlayMethod: fellBack ? "Transcode" : "DirectPlay"
+    });
+    if (beacon && navigator.sendBeacon) {
+      try { navigator.sendBeacon(path, new Blob([body], { type: "application/json" })); } catch (err) {}
+      return;
+    }
+    try {
+      var p = fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true });
+      if (p && p.catch) p.catch(function () {});
+    } catch (err) {}
+  }
+  function startProgressTimer() {
+    if (progressTimer) return;
+    progressTimer = setInterval(function () {
+      if (video && started && !stopped && !video.paused && !video.ended) {
+        report("/Sessions/Playing/Progress", ticksNow(), false);
+      }
+    }, 10000);
+  }
+  window.addEventListener("pagehide", function () {
+    if (started && !stopped) {
+      stopped = true;
+      report("/Sessions/Playing/Stopped", ticksNow(), false, true);
+    }
+  });
+
+  /* Fullscreen on Play, the item page's own roads
+     (Phases 2aa/2bc): the standard request on the
+     video element where it exists, the native
+     player's entry on iPhone — gated on the data
+     being there, through the one-time readiness
+     watch — and every failure silent, playback
+     running inline regardless. */
+  function goFullscreen() {
+    if (!video) return;
+    try {
+      if (typeof video.requestFullscreen === "function") {
+        var p = video.requestFullscreen();
+        if (p && p.catch) p.catch(function () {});
+      } else if (typeof video.webkitEnterFullscreen === "function") {
+        enterNativeFullscreen();
+      }
+    } catch (err) {}
+  }
+  var nativeFSWatch = false;
+  function enterNativeFullscreen() {
+    if (video.readyState >= 2) {
+      video.webkitEnterFullscreen();
+      return;
+    }
+    if (nativeFSWatch) return;
+    nativeFSWatch = true;
+    var onData = function () {
+      video.removeEventListener("loadeddata", onData);
+      nativeFSWatch = false;
+      if (!video.paused) {
+        try { video.webkitEnterFullscreen(); } catch (err) {}
+      }
+    };
+    video.addEventListener("loadeddata", onData);
+  }
+
+  /* Pause on leaving fullscreen (Phase 2ac): the
+     exit is the signal, on both roads. Registered
+     once here — the item page registers inside its
+     single build; this page rebuilds per tap, so
+     the document listener stands outside the build
+     and reads whichever video is current. */
+  function pauseOnFullscreenExit() {
+    if (!video || video.paused) return;
+    try { video.pause(); } catch (err) {}
+  }
+  try {
+    document.addEventListener("fullscreenchange", function () {
+      if (!document.fullscreenElement) pauseOnFullscreenExit();
+    });
+  } catch (err) {}
+
+  function buildPlayer() {
+    video = document.createElement("video");
+    video.id = "player";
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.setAttribute("data-container", slot.getAttribute("data-container") || "");
+    video.setAttribute("data-video-codec", slot.getAttribute("data-video-codec") || "");
+    slot.appendChild(video);
+    wirePlayer();
+  }
+
+  function wirePlayer() {
+    try {
+      video.addEventListener("webkitendfullscreen", pauseOnFullscreenExit);
+    } catch (err) {}
+    video.addEventListener("play", function () {
+      wantedPlay = true;
+      if (started && !stopped) report("/Sessions/Playing/Progress", ticksNow(), false);
+    });
+    video.addEventListener("pause", function () {
+      if (started && !stopped && !video.ended) report("/Sessions/Playing/Progress", ticksNow(), true);
+    });
+    video.addEventListener("seeked", function () {
+      if (started && !stopped) report("/Sessions/Playing/Progress", ticksNow(), video.paused);
+    });
+    video.addEventListener("ended", function () {
+      if (started && !stopped) {
+        stopped = true;
+        report("/Sessions/Playing/Stopped", ticksNow(), false);
+      }
+    });
+    wireSource();
+  }
+
+  /* Direct play first, the one-time swap to the
+     transcode (HLS on WebKit) on refusal — the item
+     page's source logic, unchanged. */
+  function wireSource() {
+    var transcodeSrc = directSrc.replace("static=true", "static=false");
+    /* Play status note (WO 048): the note states the
+       play method, in both states. Direct play names
+       itself; a transcode names itself and the source
+       video codec, printed the detail pages' way.
+       paintNote is the note's one writer: the direct
+       paint lands when the source wiring settles
+       without a swap, fallBack repaints at the swap
+       (fellBack is already set when it runs). */
+    function sourceCodecLabel() {
+      var c = (video.getAttribute("data-video-codec") || "").toLowerCase();
+      switch (c) {
+        case "h264": return "H.264";
+        case "hevc": return "HEVC";
+        case "av1": return "AV1";
+        default: return c ? c.toUpperCase() : "";
+      }
+    }
+    function paintNote() {
+      var note = document.getElementById("playnote");
+      if (!note) return;
+      if (fellBack) {
+        var label = sourceCodecLabel();
+        note.textContent = label ? "Transcoding · " + label : "Transcoding";
+      } else {
+        note.textContent = "Direct play";
+      }
+      note.hidden = false;
+    }
+    video.addEventListener("error", fallBack);
+    function fallBack() {
+      if (fellBack || transcodeSrc === directSrc) return;
+      fellBack = true;
+      var target = transcodeSrc;
+      if (video.canPlayType && video.canPlayType("application/vnd.apple.mpegurl")) {
+        var hlsSrc = directSrc.replace("/stream?static=true", "/master.m3u8");
+        if (hlsSrc !== directSrc) target = hlsSrc;
+      }
+      paintNote();
+      video.src = target;
+      video.load();
+      if (wantedPlay) {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+    }
+    var containerTypes = {
+      mkv: "video/x-matroska", webm: "video/webm",
+      mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime",
+      avi: "video/x-msvideo", ts: "video/mp2t", m2ts: "video/mp2t",
+      wmv: "video/x-ms-wmv", flv: "video/x-flv", ogv: "video/ogg",
+      "3gp": "video/3gpp"
+    };
+    var containerType = containerTypes[(video.getAttribute("data-container") || "").toLowerCase()];
+    if (containerType && video.canPlayType && !video.canPlayType(containerType)) {
+      fallBack();
+    }
+    watchdog = setTimeout(function () {
+      if (video && video.readyState === 0) fallBack();
+    }, 6000);
+    video.addEventListener("canplay", function () { if (watchdog) clearTimeout(watchdog); });
+    if (!fellBack) video.src = directSrc;
+    if (!fellBack) paintNote();
+  }
+
+  /* One funnel for every tap (the item page's Play
+     and Resume funnel, Phases 2aa + 2aj): build the
+     player, seek when a resume point was asked for,
+     then play and go fullscreen in the same act —
+     and open the play session's reporting with the
+     position playback actually starts from. */
+  function startPlayback(fromTicks) {
+    if (!video) buildPlayer();
+    if (fromTicks > 0) {
+      var seek = function () {
+        video.removeEventListener("loadedmetadata", seek);
+        try { video.currentTime = fromTicks / 10000000; } catch (err) {}
+      };
+      if (video.readyState >= 1) seek();
+      else video.addEventListener("loadedmetadata", seek);
+    }
+    video.scrollIntoView({ behavior: "smooth", block: "center" });
+    video.play();
+    goFullscreen();
+    if (!started) {
+      started = true;
+      playSessionId = "web-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 4294967296).toString(36);
+      report("/Sessions/Playing", fromTicks, false);
+      startProgressTimer();
+    }
+  }
+
+  /* A tap on another row closes the standing
+     session honestly — its Stopped report goes out
+     with the position it reached — and clears the
+     stage before the new title's player builds. */
+  function teardown() {
+    if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+    if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+    if (video) {
+      if (started && !stopped) {
+        stopped = true;
+        report("/Sessions/Playing/Stopped", ticksNow(), false, true);
+      }
+      try { video.pause(); } catch (err) {}
+      video.remove();
+      video = null;
+    }
+    started = false;
+    stopped = false;
+    fellBack = false;
+    wantedPlay = false;
+    nativeFSWatch = false;
+    var note = document.getElementById("playnote");
+    if (note) { note.hidden = true; note.textContent = ""; }
+  }
+
+  function playRow(row) {
+    var id = row.getAttribute("data-item-id") || "";
+    if (video && itemId === id) {
+      /* The standing title tapped again: play on,
+         the same press the item page's Play makes. */
+      if (video.paused) { video.play(); goFullscreen(); }
+      return;
+    }
+    teardown();
+    itemId = id;
+    directSrc = row.getAttribute("data-src") || "";
+    mediaSourceId = row.getAttribute("data-media-source-id") || "";
+    slot.setAttribute("data-container", row.getAttribute("data-container") || "");
+    slot.setAttribute("data-video-codec", row.getAttribute("data-video-codec") || "");
+    startPlayback(parseInt(row.getAttribute("data-resume-ticks") || "0", 10) || 0);
+  }
+  document.querySelectorAll("[data-unfinished-row]").forEach(function (row) {
+    row.addEventListener("click", function () { playRow(row); });
+  });
+})();
+</script>
+{{end}}

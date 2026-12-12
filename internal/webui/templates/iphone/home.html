@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>{{.ServerName}}</title>
+<link rel="icon" type="image/png" href="{{.Favicon}}">
+{{template "iphone-webapp" .}}
+{{template "iphone-styles" .}}
+</head>
+<body>
+<div class="app">
+  {{template "iphone-brand" .}}
+
+  <form class="searchbar" method="get" action="/">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#cfe6f5" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+    <input type="search" name="q" placeholder="Search the library…" autocomplete="off" value="{{.Search}}">
+  </form>
+
+  {{if .Search}}
+  <div class="sectionhead">
+    <h2>Results for “{{.Search}}”</h2>
+    {{if .Results}}<span class="count">{{len .Results}} found</span>{{end}}
+  </div>
+  {{if .Results}}
+  {{/* Search results wear the face's poster
+       presentation (Phase 2ba): the one-row slide,
+       bleeding to the right edge — the same row the
+       library page slides. */}}
+  <div class="shelf">
+    {{range .Results}}
+    <a class="card" href="/web/item/{{.Item.ID}}">
+      {{if posterurl .Item}}<img class="poster" src="{{posterurl .Item}}" alt="" loading="lazy">{{else}}<div class="poster ph">{{logo}}<div class="ph-title">{{.Item.Name}}</div>{{if .Item.ProductionYear}}<div class="ph-year">{{.Item.ProductionYear}}</div>{{end}}</div>{{end}}
+      <h3>{{.Item.Name}}</h3>
+      <div class="meta">{{.Meta}}{{if .Item.CommunityRating}} · <span class="star">★</span> {{rating .Item.CommunityRating}}{{end}}</div>
+    </a>
+    {{end}}
+  </div>
+  {{else}}
+  <p class="noresults">Nothing matched “{{.Search}}”.</p>
+  {{end}}
+  <p><a class="backlink" href="/">← All libraries</a></p>
+  {{else}}
+  {{if .ContinueWatching}}
+  {{/* The Continue Watching player stands at the
+       head of the page, built on the first card tap
+       — the clock view's own arrangement. */}}
+  <div id="player-slot" data-user-id="{{.UserID}}" data-container=""></div>
+  <div class="playnote" id="playnote" hidden></div>
+  {{end}}
+  <div class="sectionhead">
+    <h2>Libraries</h2>
+    {{if .Libraries}}<span class="count">{{len .Libraries}} libraries</span>{{end}}
+  </div>
+  {{if .Libraries}}
+  <div>
+    {{range .Libraries}}
+    <a class="rowitem" href="/web/library/{{.Library.ID}}">
+      <span><span class="t">{{.Library.Name}}</span><span class="s">{{.Count}} titles</span></span>
+      <span class="chev">›</span>
+    </a>
+    {{end}}
+  </div>
+  {{else}}
+  <div class="empty">No libraries configured yet.<br>Add one on the <a href="/web/settings">Settings page</a>.</div>
+  {{end}}
+  {{if .ContinueWatching}}
+  {{/* Continue Watching (WO 056): the settled
+       Continue Watching set — the clock view's own
+       rows — wearing the face's slide shape under
+       the libraries list. A tap plays the title on
+       the spot, resumed, exactly as the clock view's
+       tap does: the cards carry the same row facts
+       and the same player (the iphone-cw-player
+       define) builds on them. */}}
+  <div class="sectionhead">
+    <h2>Continue Watching</h2>
+  </div>
+  <div class="shelf">
+    {{range .ContinueWatching}}
+    {{$vcodec := ""}}{{if .Item.MediaSources}}{{range (index .Item.MediaSources 0).MediaStreams}}{{if eq .Type "Video"}}{{$vcodec = .Codec}}{{end}}{{end}}{{end}}
+    <button type="button" class="card" data-unfinished-row data-item-id="{{.Item.ID}}" data-container="{{.Item.Container}}" data-video-codec="{{$vcodec}}" data-src="{{streamurl .Item}}" data-media-source-id="{{if .Item.MediaSources}}{{(index .Item.MediaSources 0).ID}}{{end}}" data-resume-ticks="{{.ResumeTicks}}">
+      {{if posterurl .Item}}<img class="poster" src="{{posterurl .Item}}" alt="" loading="lazy">{{else}}<div class="poster ph">{{logo}}<div class="ph-title">{{.Item.Name}}</div>{{if .Item.ProductionYear}}<div class="ph-year">{{.Item.ProductionYear}}</div>{{end}}</div>{{end}}
+      <h3>{{.Title}}</h3>
+      <div class="meta"><span class="u-time">{{.TimeIn}}</span>{{if .Codec}} · <span class="u-codec">{{.Codec}}</span>{{end}}</div>
+    </button>
+    {{end}}
+  </div>
+  {{template "iphone-cw-player" .}}
+  {{end}}
+  {{end}}
+</div>
+{{template "iphone-tabs" .}}
+{{template "iphone-clock" .}}
+</body>
+</html>

@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Item.Name}} · {{.ServerName}}</title>
+<link rel="icon" type="image/png" href="{{.Favicon}}">
+{{template "styles" .}}
+{{template "tvhead" .}}
+<style id="gofin-item-styles">
+  /* Phase 2aw — cast cards larger on the wide faces.
+     The cast band lives only on this page, so its growth
+     is page-local (the Phase 2au discipline): the shared
+     styles — and every other page's render — stand
+     untouched. Above the phone seam the standardized
+     card steps from 6.6em to 9.3em wide (≈106px to
+     ≈149px at the 16px root, the same 2:3 portrait
+     rectangle), and the strip's own spacing gives back
+     what the wider cards need: the row gap, the band
+     gap and the arrow width each narrow a step, so five
+     cards still fit the detail column at a 1440px
+     viewport. The fallback initial grows with its
+     rectangle. Below the seam nothing in this block
+     applies: the phone keeps Phase 2aq's standard card
+     exactly. On the TV face the head block's own cast
+     rules (13cqw squares) outrank these — this block
+     only ever sizes the desk face. The phase's proof
+     measured one crowd the wider band brings: with its
+     arrows the 9.3em strip runs 54.9em, and the detail
+     column is 0.616875 × the viewport, so below a
+     1424px viewport the fifth card spills past the
+     column. The mid band therefore steps the card
+     down to 8em — a 48.4em strip, which fits the
+     column at 1280px with room to spare — and the
+     full size takes over again at 1424px, the first
+     width where it fits. The fallback initial scales
+     with its rectangle at both steps.
+
+     Phase 2ay — the first cast picture sits flush left
+     under the Cast title (the settled Look Preview's own
+     rule, ported with its mechanism): a hidden paging
+     arrow takes NO space — the shared slot-keeping rule
+     (.cast-nav.off at opacity 0) stands down on this
+     face — so on the first page the row starts where the
+     Cast title starts. Once the back arrow appears it
+     stands in the gutter left of the pane: the band
+     pulls left by exactly the arrow and its gap (2em +
+     .6em here; the TV face's own arrow and gap below),
+     so the first card never shifts right and the row's
+     geometry is the frozen thing, not the arrow's slot.
+     The phone face keeps the slot rule as it stands —
+     its band is a swipe row, a composition the preview's
+     stage does not model.
+
+     Phase 2bb — the cast pictures standardized for
+     computer viewing, against the fault in the
+     screenshot of a comedy item page: the photo
+     cards stood at the standard size while the no-photo
+     slots blew up into oversized dark blocks, two sizes
+     in one row. The root cause was the size rule itself:
+     the width rode on .cast-face in em, and an em width
+     resolves against the element's OWN font-size. A
+     photo carries no font-size of its own, so its 9.3em
+     meant 9.3 × the column's 16px. The placeholder wears
+     .cast-initial, whose whole job is a font-size (3.2em
+     here) — so the same written 9.3em resolved against
+     51.2px and the block rendered 476px wide, its height
+     following through the shared aspect-ratio. One size
+     written down was never one size rendered. The fix
+     moves the size to the slot, the settled Look
+     Preview's own mechanism (its cast comment: the
+     placeholder letter is sized in em, so the box must
+     not be): .cast-person carries the width — its
+     font-size is the column's, the same for both card
+     kinds — and .cast-face carries no width of its own
+     at all, only width: 100%, filling the slot; the
+     height follows the one shared aspect-ratio on
+     .cast-face. Photo and placeholder now fill the same
+     box by construction, and the initial's font-size can
+     never inflate it again — there is no em-sized box
+     left for it to inflate. The step-down gate likewise
+     keeps only the slot's width: the fill from the main
+     gate governs both steps. */
+  @media (min-width: 761px) {
+    .cast-band { gap: .6em; }
+    .cast-row { gap: .8em; }
+    .cast-person { width: 9.3em; }
+    .cast-face { width: 100%; }
+    .cast-initial { font-size: 3.2em; }
+    .cast-nav { width: 2em; }
+    .cast-nav.off { display: none; }
+    .cast-band:has([data-cast-prev]:not(.off)) { margin-left: -2.6em; }
+    html.tv .cast-band:has([data-cast-prev]:not(.off)) { margin-left: calc(-2em - 1cqw); }
+  }
+  @media (min-width: 761px) and (max-width: 1423px) {
+    .cast-person { width: 8em; }
+    .cast-initial { font-size: 2.75em; }
+  }
+
+  /* WO 011 — the play screen, copied from the settled
+     Look Preview's #scr-play and built for real. The
+     screen is its own fullscreen surface: black, a
+     small Playing/Paused label top-left, and along the
+     bottom over the Preview's gradient scrim the title,
+     the thin progress bar (track rgba(255,255,255,.22),
+     fill SOLID WHITE #fff) and the time. The bar is a
+     real seek bar: its visual height is the Preview's
+     .22em, and transparent padding above and below
+     (background clipped to the content box, negative
+     margins handing the layout space back) gives the
+     pointer a target a finger or cursor can actually
+     hit. The chrome fades while the picture plays and
+     the mouse and keys are idle (.idle), and returns on
+     any movement. No player ever sits in the item page:
+     the screen's mount stands empty until Play builds
+     the player into it, and exit empties it again. The
+     shared base rule for video (the old embedded
+     player's styling) is overridden on every property
+     it set for the play screen's element. */
+  /* The mount stands OUTSIDE .wrap, a direct child
+     of body (Phase 2bq): .wrap is a container
+     (container-type: inline-size), and a container
+     is the containing block for fixed descendants —
+     inside it, inset:0 meant the whole page's box,
+     taller than the screen, and the play screen's
+     bottom cluster stood below the visible edge.
+     At body level, fixed means the viewport again,
+     as the Preview's stage has it. */
+  .play-screen { position: fixed; inset: 0; z-index: 300; background: #000; }
+  .play-screen[hidden] { display: none; }
+  .play-box {
+    position: absolute; inset: 0; background: #000; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .play-box video {
+    position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
+    margin: 0; border-radius: 0; box-shadow: none; background: #000; object-fit: contain;
+  }
+  .play-box .pb {
+    position: relative; z-index: 2; width: 100%; padding: .7em 1em; display: flex; align-items: center; gap: 1em;
+    background: linear-gradient(180deg, transparent, rgba(2, 12, 18, .78) 40%);
+    font-size: max(10px, 1.2cqw); font-weight: 300; color: #fff;
+    transition: opacity .25s;
+  }
+  .play-box .pb-track {
+    /* content-box is load-bearing (Phase 2br): the
+       page's global rule is border-box, under which
+       height .22em would include the .5em hit-area
+       padding and leave a zero-height content box —
+       the clipped background, and the fill inside
+       it, painted nothing at all. As content-box,
+       the height is the visible strip, exactly the
+       Preview's .22em, and the padding stands
+       around it as the pointer's target. */
+    box-sizing: content-box;
+    flex: 1; height: .22em; padding: .5em 0; margin: -.5em 0;
+    background: rgba(255, 255, 255, .22); background-clip: content-box;
+    border-radius: 99px; cursor: pointer; touch-action: none;
+  }
+  .play-box .pb-fill { height: 100%; width: 0%; background: #fff; border-radius: 99px; transition: width .3s linear; }
+  .play-box .pb-state {
+    position: absolute; top: .7em; left: 1em; z-index: 2; pointer-events: none;
+    font-size: max(10px, 1.15cqw); color: rgba(255, 255, 255, .85); font-weight: 300;
+    transition: opacity .25s;
+  }
+  .play-box .playnote {
+    position: relative; z-index: 2; pointer-events: none; padding: 0 1em .5em;
+    font-size: max(10px, 1.15cqw); color: rgba(255, 255, 255, .5); font-weight: 300; display: none;
+    transition: opacity .25s;
+  }
+  .play-box .playnote.on { display: block; }
+  .play-box.idle { cursor: none; }
+  .play-box.idle .pb, .play-box.idle .pb-state, .play-box.idle .playnote { opacity: 0; pointer-events: none; }
+  /* WO 053: the CC pill in the player's bar — the TV app's
+     pill in this face's own row language — standing after
+     the time whenever the file carries text subtitle
+     streams, with the track panel anchored above the bar's
+     right end over it. Both drive the page's one subtitle
+     choice (subChoice) through applySubs, the same state
+     the detail page's Subtitles menu owns. */
+  .play-box .pb-cc {
+    flex: none; font: inherit; font-weight: 700; cursor: pointer;
+    color: rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .07);
+    border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; padding: .3em .8em;
+  }
+  .play-box .pb-cc.on { color: #fff; border-color: var(--accent); }
+  .play-box .pb-cc:hover, .play-box .pb-cc:focus-visible { color: #fff; outline: none; box-shadow: 0 0 0 2px var(--accent); }
+  .play-box .pb-cc-panel {
+    position: absolute; right: 1em; bottom: calc(100% + .35em); z-index: 3;
+    min-width: 11em; padding: .45em 0; border-radius: .55em;
+    background: rgba(4, 24, 43, .97); border: 1px solid rgba(255, 255, 255, .35);
+    box-shadow: 0 .6em 2.2em rgba(0, 0, 0, .55);
+    display: flex; flex-direction: column;
+  }
+  .play-box .pb-cc-panel[hidden] { display: none; }
+  .play-box .pb-cc-opt {
+    display: flex; align-items: center; gap: .55em; width: 100%;
+    padding: .42em 1.05em; border: 0; background: none; cursor: pointer;
+    font: inherit; font-weight: 300; text-align: left; color: rgba(255, 255, 255, .88);
+  }
+  .play-box .pb-cc-opt .cc-check { flex: none; width: 1em; color: var(--accent); font-weight: 700; }
+  .play-box .pb-cc-opt.on { font-weight: 700; color: #fff; }
+  .play-box .pb-cc-opt:hover, .play-box .pb-cc-opt:focus-visible { background: rgba(255, 255, 255, .12); color: #fff; outline: none; }
+</style>
+</head>
+<body class="{{.Theme}}{{if backdropurl .Item}} has-fanart{{end}}" style="--accent: {{.Accent}}{{if backdropurl .Item}}; --fanart: url('{{backdropurl .Item}}'){{end}}">
+<div class="wrap">
+<header>
+  <a class="brand" href="/"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="64" height="48" role="img" aria-label="GoFin shark fin logo"><path d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z" fill="#00C8FF"/></svg><span class="word">GO<b>FIN</b></span></a>
+  <span class="spacer"></span>
+  <nav>
+    <a href="/">Libraries</a>
+  </nav>
+  <span class="clock" data-clock></span>
+</header>
+<main>
+  {{if and (eq .Item.Type "Series") .Children}}
+  {{/* The series page is a library wheel (Phase 2ai).
+       The spec, in order: "the poster picture always stays
+       in the same left pane... the seasons on the upper
+       right pane as a list, then you enter and the
+       episodes replace the seasons" — then "basically
+       just make it another 'library' wheel, the same
+       outlay as hopping into a library" — then, for the
+       episodes, "the left pane isnt static" — and over it
+       all, "things are easier if everything is the same
+       from front to back." So the page is the library
+       composition itself, the one Viewtype51 draws in the
+       OSMC skin: a solid pane at the left holding the
+       level's label, the focused row's poster and its
+       data line; the text list beside it; the count at
+       the foot's right. The seasons are the composition's
+       items, as a library's titles are; Enter swaps the
+       list to the season's episodes in place (Phase 2ah's
+       mechanics, kept), and the poster follows focus to
+       the season's cover — where it stays for the whole
+       episodes walk, because every episode row wears that
+       cover (Phase 2ad): the static pane, arrived at
+       through the art rule inside the one composition.
+       The stacked detail head the page used to wear is
+       gone — the library outlay has no such head, and
+       where the two conflicted the library outlay won, by
+       his word. The back line above the composition is
+       the library page's own backlink wearing the action
+       bar, so Back and Escape land on it exactly as they
+       did on the old actions row. Every level renders
+       server-side (the Phase 2j pattern): the seasons
+       window, then one episodes window per season, hidden
+       until the driver swaps it in. Season rows keep
+       their real hrefs — the season page URL keeps
+       working for direct entry, and Enter's in-place swap
+       is the driver's interception, not a markup change.
+       One level wears one more treatment (Phase 2ak):
+       at the episodes level — the last menu of the shows,
+       the only one he named — the pane expands to the
+       wide 16:9-capable frame, the season's cover riding
+       in it whole; the driver marks the block for the
+       level and the styles do the breathing. The frame's
+       picture is Phase 2ar's: the wide pane exists, in
+       the spec's words, FOR the chapter art to fit, so at
+       the episodes level the pane shows the FOCUSED
+       episode's own chapter capture — each episode row
+       carries it in data-pane-poster, resolved through
+       the fallback chain (the episode's own still, then
+       the season's cover, then the series' art, then the
+       placeholder) — while the row itself keeps wearing
+       the season's cover in data-poster, exactly as
+       Phase 2ad built it. The geometry does not move:
+       same width, same 16:9 frame, same glide — only
+       the picture inside the frame follows the episode. */}}
+  <p class="backlink" data-actions>{{if and .Parent (eq .Parent.Type "CollectionFolder")}}<a href="/web/library/{{.Parent.ID}}">← {{.Parent.Name}}</a>{{else}}<a href="/">← Libraries</a>{{end}}</p>
+  <section class="v51 v51-children" data-v51>
+    <div class="v51-cols">
+      <div class="rail pane series-pane">
+        <div class="pane-label" data-level-head>{{.Item.Name}}</div>
+        <div class="rail-poster">
+          <div class="rail-layer"><img data-rail-img src="" alt=""></div>
+          <div class="rail-layer show" data-rail-ph><div class="rail-ph">{{logo}}<div class="ph-title" data-rail-ph-title></div><div class="ph-year" data-rail-ph-year></div></div></div>
+        </div>
+        <div class="rail-under" data-rail-under></div>
+      </div>
+      <div class="v51-window" data-pane-window data-level="seasons" data-head="{{.Item.Name}}" data-count="{{if eq (len .Children) 1}}1 season{{else}}{{len .Children}} seasons{{end}}">
+        {{range .Children}}
+        <a class="v51-row" href="/web/item/{{.ID}}" data-season="{{.ID}}" data-poster="{{posterurl .}}" data-name="{{.Name}}" data-sub="{{if .ProductionYear}}{{.ProductionYear}}{{end}}{{if .ChildCount}} · {{.ChildCount}} items{{end}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}{{if .CommunityRating}} · ★ {{rating .CommunityRating}}{{end}}">
+          <span class="r-text"><span class="r-title">{{.Name}}</span>
+          <span class="r-sub">{{if .ProductionYear}}{{.ProductionYear}}{{end}}{{if .ChildCount}} · {{.ChildCount}} items{{end}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}{{if .CommunityRating}} · ★ {{rating .CommunityRating}}{{end}}{{if .Genres}} · {{join ", " .Genres}}{{end}}</span></span>
+          <span class="row-badges" hidden>{{badges .}}</span>
+        </a>
+        {{end}}
+      </div>
+      {{range .SeasonGroups}}
+      <div class="v51-window" data-pane-window data-level="episodes" data-season="{{.Season.ID}}" data-head="{{.Season.Name}}" data-count="{{if eq (len .Episodes) 1}}1 episode{{else}}{{len .Episodes}} episodes{{end}}" hidden>
+        {{range .Episodes}}
+        <a class="v51-row" href="/web/item/{{.ID}}" data-poster="{{posterurl .}}" data-pane-poster="{{paneposter .}}" data-name="{{.Name}}" data-sub="{{if .ProductionYear}}{{.ProductionYear}}{{end}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}{{if .CommunityRating}} · ★ {{rating .CommunityRating}}{{end}}">
+          <span class="r-text"><span class="r-title">{{if or .ParentIndexNumber .IndexNumber}}<span class="badge">{{if .ParentIndexNumber}}S{{printf "%02d" (deref .ParentIndexNumber)}}{{end}}{{if .IndexNumber}}E{{printf "%02d" (deref .IndexNumber)}}{{end}}</span>{{end}}{{.Name}}</span>
+          <span class="r-sub">{{if .ProductionYear}}{{.ProductionYear}}{{end}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}{{if .CommunityRating}} · ★ {{rating .CommunityRating}}{{end}}</span></span>
+          <span class="row-badges" hidden>{{badges .}}</span>
+        </a>
+        {{else}}
+        <div class="pane-empty">No episodes in this season yet.</div>
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+    <div class="v51-foot"><span class="v51-hint">↑ ↓ to browse · Enter to open</span><span class="v51-count" data-level-count>{{if eq (len .Children) 1}}1 season{{else}}{{len .Children}} seasons{{end}}</span></div>
+  </section>
+  {{else}}
+  <div class="crumb">{{.Crumb}}</div>
+  {{if eq .Item.Type "Season"}}
+  <div class="season-head">
+    {{if posterurl .Item}}<div class="season-thumb"><img src="{{posterurl .Item}}" alt=""></div>{{end}}
+    <div class="season-head-main">
+      <h1>{{.Item.Name}}</h1>
+      <div class="detail-meta">
+        {{if .Item.SeriesName}}<span>{{.Item.SeriesName}}</span>{{end}}
+        <span class="dim">{{len .Children}} episodes</span>
+      </div>
+      <div class="detail-actions" data-actions>
+        {{if .Parent}}<a href="/web/item/{{.Parent.ID}}">Back to {{.Parent.Name}}</a>{{else}}<a href="/">Back to libraries</a>{{end}}
+      </div>
+    </div>
+  </div>
+  {{else}}
+  {{/* The detail composition (Phase 2aj), from the
+       screenshot of the live movie page and the layout
+       spoken over it: "i think in the left pane should be
+       the poster with the title under and the codec as
+       well as the resolution. then the right pane should
+       have the synopsis with play, resume, thumbs up or
+       thumbs down for my own records and then subtitles
+       options. then under that the cast... and leave the
+       black screen out of the right pane until i click
+       play. and play should be the play triangle not the
+       word. its universal and saves space anyways. try the
+       same with the thumbs up and down and subtitles."
+       So: the left pane is the poster, the title under it,
+       and the probed tech lines (the OSMC tour frames'
+       specs block). The right pane is the synopsis, a row
+       of ICON controls — Play's triangle, Resume when a
+       point stands, the two thumbs, Subtitles when the
+       file carries tracks — and the cast under them,
+       names and pictures only. No player element exists
+       until Play is pressed: the script builds it into
+       the slot below the controls, and Play still means
+       fullscreen (Phase 2aa). */}}
+  <div class="detail-cols">
+    <div class="rail detail-rail">
+      <div class="rail-poster">
+        {{if posterurl .Item}}
+        <div class="rail-layer show"><img src="{{posterurl .Item}}" alt=""></div>
+        {{else}}
+        <div class="rail-layer show"><div class="rail-ph">{{logo}}<div class="ph-title">{{.Item.Name}}</div>{{if .Item.ProductionYear}}<div class="ph-year">{{.Item.ProductionYear}}</div>{{end}}</div></div>
+        {{end}}
+      </div>
+      {{/* WO 052 placement — FINAL (Nov 28:
+           "It's supposed to be under the poster"): the
+           badge row stands in the left rail, directly
+           under the poster, above the plain specs. The
+           right-pane move from earlier the same evening
+           is superseded. */}}
+      <div class="detail-badges">{{badges .Item}}</div>
+      {{with specs .Item}}<div class="rail-specs">{{range .}}<span>{{.}}</span>{{end}}</div>{{end}}
+    </div>
+    <div class="detail-main">
+      {{if .Item.Overview}}<p class="detail-plot">{{.Item.Overview}}</p>{{end}}
+      <div class="detail-actions" data-actions>
+        {{if .Playable}}<button type="button" class="icon-btn" data-play aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>{{end}}
+        {{if and .Playable .UserData.PlaybackPositionTicks (not .UserData.Played)}}<button type="button" class="icon-btn" data-resume data-resume-ticks="{{.UserData.PlaybackPositionTicks}}" aria-label="Resume" title="Resume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></button>{{end}}
+        {{if .Playable}}<button type="button" class="icon-btn{{if .UserData.Played}} on{{end}}" data-finished aria-label="Mark finished" aria-pressed="{{if .UserData.Played}}true{{else}}false{{end}}" title="Mark finished"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></button>
+        <button type="button" class="icon-btn{{if and .UserData.Likes (derefbool .UserData.Likes)}} on{{end}}" data-like aria-label="Thumbs up" aria-pressed="{{if and .UserData.Likes (derefbool .UserData.Likes)}}true{{else}}false{{end}}" title="Thumbs up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></button>
+        <button type="button" class="icon-btn{{if and .UserData.Likes (not (derefbool .UserData.Likes))}} on{{end}}" data-dislike aria-label="Thumbs down" aria-pressed="{{if and .UserData.Likes (not (derefbool .UserData.Likes))}}true{{else}}false{{end}}" title="Thumbs down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 4h-4v12h4V4zM1 14c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.58-6.59c.37-.36.59-.86.59-1.41V5c0-1.1-.9-2-2-2H6c-.83 0-1.54.5-1.84 1.22L1.14 11.27c-.09.23-.14.47-.14.73v2z"/></svg></button>{{end}}
+        {{if and .Playable .Subtitles}}<button type="button" class="icon-btn" data-subs aria-label="Subtitles" aria-haspopup="true" aria-expanded="false" title="Subtitles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M10.6 10.1a2.35 2.35 0 1 0 0 3.8"/><path d="M17.1 10.1a2.35 2.35 0 1 0 0 3.8"/></svg></button>{{end}}
+        {{if .Parent}}<a href="{{if eq .Parent.Type "CollectionFolder"}}/web/library/{{.Parent.ID}}{{else}}/web/item/{{.Parent.ID}}{{end}}">Back to {{.Parent.Name}}</a>{{else}}<a href="/">Back to libraries</a>{{end}}
+      </div>
+      {{if and .Playable .Subtitles}}
+      <div class="sub-menu" data-sub-menu hidden>
+        <button type="button" class="sub-opt on" data-sub-off>Off</button>
+        {{range .Subtitles}}<button type="button" class="sub-opt" data-sub-index="{{.Index}}" data-sub-lang="{{.Language}}"{{if not .Extractable}} disabled title="Bitmap subtitle track — the browser player cannot show it"{{end}}>{{.Label}}{{if not .Extractable}} (bitmap){{end}}</button>{{end}}
+      </div>
+      {{end}}
+      {{if .Playable}}
+      {{/* WO 011: no player lives on this page — not even
+           a slot for one. What stands here is only the
+           play CONFIG: the wiring data the script reads
+           when Play builds the player into the fullscreen
+           play screen (its mount stands after </main>).
+           The probed video/audio codecs and the colour
+           transfer ride along so the source decision can
+           ask the browser a codec-aware question (the
+           stall-kill's first half) instead of the old
+           container-only one. */}}
+      {{$vcodec := ""}}{{$acodec := ""}}{{$ctransfer := ""}}{{range (index .Item.MediaSources 0).MediaStreams}}{{if eq .Type "Video"}}{{$vcodec = .Codec}}{{$ctransfer = .ColorTransfer}}{{end}}{{if and (eq .Type "Audio") (or .IsDefault (eq $acodec ""))}}{{$acodec = .Codec}}{{end}}{{end}}
+      <div id="play-config" hidden data-item-id="{{.Item.ID}}" data-user-id="{{.UserID}}" data-container="{{.Item.Container}}" data-src="{{streamurl .Item}}" data-media-source-id="{{(index .Item.MediaSources 0).ID}}" data-title="{{.Item.Name}}" data-video-codec="{{$vcodec}}" data-audio-codec="{{$acodec}}" data-color-transfer="{{$ctransfer}}" data-runtime-ticks="{{.Item.RunTimeTicks}}"></div>
+      {{end}}
+      {{if .Item.People}}
+      {{/* The cast band (Phase 2aq, queued as 2ap):
+           The note, over the live 2aj row: "just give me
+           like top 5 with an arrow to go to next 5. and
+           I like large rectangles more than circles.
+           dont have the cast cluttering the page.
+           standardize the size." So the row is a band of
+           one fixed height: large portrait rectangles
+           (2:3, the profile pictures' own shape), every
+           card the same size — a picture, or the initial
+           centred in the same rectangle — five at a time
+           in billing order, an arrow at each end paging
+           the window by five. Cards past the first five
+           render hidden; the driver in the shared
+           scripts swaps the window in place, and the
+           role line renders even when empty so no card
+           stands shorter than another. With five or
+           fewer there are no arrows at all. Faces stay
+           inert: no links, no menus behind them. */}}
+      <div class="cast-head"><b>Cast</b></div>
+      <div class="cast-band" data-cast>
+        {{if gt (len .Item.People) 5}}<button type="button" class="cast-nav off" data-cast-prev aria-label="Previous cast" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5.5 8 12 14.5 18.5"/></svg></button>{{end}}
+        <div class="cast-row">
+          {{range $i, $p := .Item.People}}<div class="cast-person" data-cast-person{{if ge $i 5}} hidden{{end}}>{{if $p.ImageURL}}<img class="cast-face" src="{{$p.ImageURL}}" alt="">{{else}}<div class="cast-face cast-initial">{{initial $p.Name}}</div>{{end}}<span class="cast-name">{{$p.Name}}</span><span class="cast-role">{{$p.Role}}</span></div>{{end}}
+        </div>
+        {{if gt (len .Item.People) 5}}<button type="button" class="cast-nav" data-cast-next aria-label="More cast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9.5 5.5 16 12 9.5 18.5"/></svg></button>{{end}}
+      </div>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+
+  {{if .Children}}
+  <div class="children-head">{{if eq .Item.Type "Season"}}<b>Episodes</b>{{else}}<b>Contents</b>{{end}}</div>
+  <section class="v51 v51-children" data-v51>
+    <div class="v51-cols">
+      <div class="rail">
+        <div class="rail-poster">
+          <div class="rail-layer"><img data-rail-img src="" alt=""></div>
+          <div class="rail-layer show" data-rail-ph><div class="rail-ph">{{logo}}<div class="ph-title" data-rail-ph-title></div><div class="ph-year" data-rail-ph-year></div></div></div>
+        </div>
+        <div class="rail-under" data-rail-under></div>
+      </div>
+      <div class="v51-window short">
+        {{range .Children}}
+        <a class="v51-row{{if eq .Type "Season"}} season-row{{end}}" href="/web/item/{{.ID}}" data-poster="{{posterurl .}}" data-name="{{.Name}}" data-sub="{{if .ProductionYear}}{{.ProductionYear}}{{end}}{{if .ChildCount}} · {{.ChildCount}} items{{end}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}">
+          <span class="r-text"><span class="r-title">{{if and (eq .Type "Episode") (or .ParentIndexNumber .IndexNumber)}}<span class="badge">{{if .ParentIndexNumber}}S{{printf "%02d" (deref .ParentIndexNumber)}}{{end}}{{if .IndexNumber}}E{{printf "%02d" (deref .IndexNumber)}}{{end}}</span>{{end}}{{.Name}}</span>
+          <span class="r-sub">{{.Type}}{{if .ProductionYear}} · {{.ProductionYear}}{{end}}{{if .ChildCount}} · {{.ChildCount}} items{{end}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}{{if .CommunityRating}} · ★ {{rating .CommunityRating}}{{end}}</span></span>
+          <span class="row-badges" hidden>{{badges .}}</span>
+        </a>
+        {{end}}
+      </div>
+    </div>
+    <div class="v51-hint">↑ ↓ to browse · Enter to open</div>
+  </section>
+  {{end}}
+  {{end}}
+</main>
+</div>
+{{if .Playable}}<div id="play-screen" class="play-screen" hidden></div>{{end}}
+{{template "scripts" .}}
+<script>
+(function () {
+  var config = document.getElementById("play-config");
+  var screenEl = document.getElementById("play-screen");
+  if (!config || !screenEl) return; /* not a playable item page */
+  var itemId = config.getAttribute("data-item-id");
+  var userId = config.getAttribute("data-user-id");
+  var directSrc = config.getAttribute("data-src") || "";
+  var mediaSourceId = config.getAttribute("data-media-source-id") || "";
+  var itemTitle = config.getAttribute("data-title") || "";
+  var container = (config.getAttribute("data-container") || "").toLowerCase();
+  var videoCodec = (config.getAttribute("data-video-codec") || "").toLowerCase();
+  var audioCodec = (config.getAttribute("data-audio-codec") || "").toLowerCase();
+  var colorTransfer = (config.getAttribute("data-color-transfer") || "").toLowerCase();
+  var playBtn = document.querySelector("[data-play]");
+  var resumeBtn = document.querySelector("[data-resume]");
+  var likeBtn = document.querySelector("[data-like]");
+  var dislikeBtn = document.querySelector("[data-dislike]");
+  var finishedBtn = document.querySelector("[data-finished]");
+  var subsBtn = document.querySelector("[data-subs]");
+  var subMenu = document.querySelector("[data-sub-menu]");
+
+  /* WO 011 — the player exists only while it plays.
+     Play builds it into the fullscreen play screen (the
+     Preview's #scr-play, copied: black surface, small
+     Playing/Paused label top-left, title → thin white
+     bar → time along the bottom over the gradient
+     scrim); exit tears it down whole — element, chrome,
+     timers — and the item page stands exactly as it
+     was, with its Resume point intact in the server's
+     user data (the Stopped report below is what writes
+     it; teardown never clears it, and offerResume
+     re-points the page's Resume control at the spot
+     playback reached). There is no embedded player,
+     no native controls, and no reuse: every Play
+     builds a fresh player. */
+  var video = null;
+  var boxEl = null, stateEl = null, noteEl = null, trackEl = null, fillEl = null, timeEl = null;
+  var ccBtn = null, ccPanel = null, ccOpts = [];  /* WO 053: the in-player CC pill + panel, built with the player */
+  var fellBack = false;
+  var wantedPlay = false;
+  var started = false;   /* a play session is being reported */
+  var stopped = false;   /* its Stopped report has gone out */
+  var endedPlayback = false;
+  var fullscreenWanted = false;
+  var playSessionId = "";
+  var progressTimer = null;
+  var chromeTimer = null;
+  var watchdogTimer = null;
+  var stallTimer = null;
+  var stall = null;
+  var seeking = false;
+  var transcodeSrc = "";
+  var subChoice = null;  /* stream index of the chosen track; null = Off */
+
+  /* ---- Playback reporting (Phase 2aj): the web player
+     speaks the Phase 2d client contract, so a web play
+     creates the same resume points and watched state a
+     TV client's reports do — Playing at the start,
+     Progress while it runs (and on pause/seek), Stopped
+     at the end or when the page goes away. The reports
+     are fire-and-forget: telemetry never gates playback. */
+  function ticksNow() {
+    return video ? Math.floor(video.currentTime * 10000000) : 0;
+  }
+  function report(path, posTicks, paused, beacon) {
+    var body = JSON.stringify({
+      ItemId: itemId, PlaySessionId: playSessionId,
+      MediaSourceId: mediaSourceId, PositionTicks: posTicks,
+      IsPaused: !!paused, PlayMethod: fellBack ? "Transcode" : "DirectPlay"
+    });
+    if (beacon && navigator.sendBeacon) {
+      try { navigator.sendBeacon(path, new Blob([body], { type: "application/json" })); } catch (err) {}
+      return;
+    }
+    try {
+      var p = fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true });
+      if (p && p.catch) p.catch(function () {});
+    } catch (err) {}
+  }
+  function startProgressTimer() {
+    if (progressTimer) return;
+    progressTimer = setInterval(function () {
+      if (video && started && !stopped && !video.paused && !video.ended) {
+        report("/Sessions/Playing/Progress", ticksNow(), false);
+      }
+    }, 10000);
+  }
+  window.addEventListener("pagehide", function () {
+    if (started && !stopped) {
+      stopped = true;
+      report("/Sessions/Playing/Stopped", ticksNow(), false, true);
+    }
+  });
+
+  /* ---- The play screen's chrome (WO 011): the
+     Preview's look, wired to the real media clock. The
+     state label reads Playing or Paused; the bottom bar
+     is title → seek track/fill → elapsed / total; the
+     transcode note stands above the bar when the swap
+     has run. The chrome fades while the picture plays
+     and mouse and keys are idle, and returns on any
+     movement (showChrome is called from the pointer
+     and key handlers). The fade's fuse is five
+     seconds (Phase 2bo, by call): long enough
+     that going looking for the bar with the mouse
+     finds it still up, short enough that the picture
+     is clean while you watch. */
+  function fmtTime(s) {
+    if (!isFinite(s) || s < 0) s = 0;
+    s = Math.floor(s);
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    return (h > 0 ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(ss).padStart(2, "0");
+  }
+  /* The duration the bar reads. A direct-played
+     file tells the truth itself; a transcode is an
+     unbounded stream, whose duration the browser
+     reports as Infinity — the bar would sit at 0%
+     with a 0:00 total forever (the WO 011 closer's
+     fault, Phase 2bn). The item's own runtime,
+     carried in the config, is the total then: the
+     server probed it, so the bar paints and the
+     total reads right on every source. */
+  function mediaDuration() {
+    if (video && video.duration > 0 && isFinite(video.duration)) return video.duration;
+    var ticks = config ? parseFloat(config.getAttribute("data-runtime-ticks") || "") : NaN;
+    return (isFinite(ticks) && ticks > 0) ? ticks / 10000000 : 0;
+  }
+  function paintChrome() {
+    if (!video || !fillEl || !timeEl) return;
+    var dur = mediaDuration();
+    var pct = dur > 0 ? (video.currentTime / dur) * 100 : 0;
+    fillEl.style.width = pct + "%";
+    timeEl.textContent = fmtTime(video.currentTime) + " / " + fmtTime(dur);
+  }
+  function showChrome() {
+    if (!boxEl) return;
+    boxEl.classList.remove("idle");
+    if (chromeTimer) clearTimeout(chromeTimer);
+    chromeTimer = setTimeout(function () {
+      if (boxEl && video && !video.paused && !video.ended) boxEl.classList.add("idle");
+    }, 5000);
+  }
+  function togglePlay() {
+    if (!video) return;
+    if (video.paused || video.ended) {
+      var p = video.play();
+      if (p && p.catch) p.catch(function () {});
+    } else {
+      video.pause();
+    }
+    showChrome();
+  }
+
+  /* ---- Seek (WO 011): the thin white bar is a real
+     seek bar. A press seeks; a drag keeps seeking
+     (pointer capture holds the drag on the track);
+     the arrow keys step ten seconds while the track
+     holds focus. Seeking reports through the player's
+     existing seeked handler, so a seek moves the
+     resume point like any other progress. */
+  function seekToRatio(ratio) {
+    if (!video) return;
+    var dur = mediaDuration();
+    if (!dur) return;
+    ratio = Math.max(0, Math.min(1, ratio));
+    try { video.currentTime = ratio * dur; } catch (err) {}
+    paintChrome();
+  }
+  function seekFromPointer(e) {
+    var r = trackEl.getBoundingClientRect();
+    if (r.width <= 0) return;
+    seekToRatio((e.clientX - r.left) / r.width);
+  }
+  function wireSeek() {
+    trackEl.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      seeking = true;
+      try { trackEl.setPointerCapture(e.pointerId); } catch (err) {}
+      seekFromPointer(e);
+      showChrome();
+    });
+    trackEl.addEventListener("pointermove", function (e) { if (seeking) seekFromPointer(e); });
+    trackEl.addEventListener("pointerup", function () { seeking = false; showChrome(); });
+    trackEl.addEventListener("pointercancel", function () { seeking = false; });
+    trackEl.addEventListener("keydown", function (e) {
+      if (!video) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); try { video.currentTime = Math.min(video.duration || 0, (video.currentTime || 0) + 10); } catch (err) {} }
+      if (e.key === "ArrowLeft") { e.preventDefault(); try { video.currentTime = Math.max(0, (video.currentTime || 0) - 10); } catch (err) {} }
+    });
+  }
+
+  /* ---- Fullscreen (WO 011, from Phase 2aa): Play
+     takes the PLAY SCREEN fullscreen in the same press
+     — the screen element, not the video, so the custom
+     chrome is the fullscreen chrome and the browser's
+     native control pill never appears. The screen is
+     also a fixed overlay, so a refused or absent
+     fullscreen API still leaves the play screen
+     standing alone over the item page. iPhone Safari
+     has no element fullscreen; there the video's own
+     webkitEnterFullscreen is the last resort. */
+  function goFullscreen() {
+    if (!screenEl) return;
+    fullscreenWanted = true;
+    try {
+      if (typeof screenEl.requestFullscreen === "function") {
+        var p = screenEl.requestFullscreen();
+        if (p && p.catch) p.catch(function () { fullscreenWanted = false; });
+      } else if (typeof screenEl.webkitRequestFullscreen === "function") {
+        screenEl.webkitRequestFullscreen();
+      } else if (video && typeof video.webkitEnterFullscreen === "function") {
+        video.webkitEnterFullscreen();
+      } else {
+        fullscreenWanted = false;
+      }
+    } catch (err) { fullscreenWanted = false; }
+  }
+
+  /* ---- Exit (WO 011): backing out — Esc, or the
+     fullscreen's own end — returns to the item page
+     EXACTLY as it was. The player is torn down whole:
+     Stopped is reported (the report that writes the
+     resume point — teardown never clears user data),
+     the element is paused, emptied of its source and
+     removed with the chrome, and every timer dies.
+     The fullscreenchange mate: the browser keeps Esc
+     for the fullscreen exit itself, so the exit lands
+     here as a change event with no element left; the
+     capture-phase key handler covers the overlay case,
+     where no fullscreen was ever entered. */
+  function teardownPlayer() {
+    if (!video) {
+      screenEl.innerHTML = "";
+      screenEl.hidden = true;
+      return;
+    }
+    var v = video;
+    var endTicks = ticksNow();
+    var wasEnded = endedPlayback || v.ended;
+    if (started && !stopped) {
+      stopped = true;
+      report("/Sessions/Playing/Stopped", endTicks, false, true);
+    }
+    if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+    if (chromeTimer) { clearTimeout(chromeTimer); chromeTimer = null; }
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    stopStallWatch();
+    try { v.pause(); } catch (err) {}
+    try { v.removeAttribute("src"); v.load(); } catch (err) {}
+    video = null;
+    boxEl = null; stateEl = null; noteEl = null; trackEl = null; fillEl = null; timeEl = null;
+    ccBtn = null; ccPanel = null; ccOpts = [];
+    screenEl.innerHTML = "";
+    screenEl.hidden = true;
+    started = false;
+    stopped = false;
+    endedPlayback = false;
+    fellBack = false;
+    wantedPlay = false;
+    seeking = false;
+    playSessionId = "";
+    offerResume(endTicks, wasEnded);
+    if (playBtn) { try { playBtn.focus(); } catch (err) {} }
+  }
+  function exitPlayScreen() {
+    if (!video) return;
+    var el = document.fullscreenElement || document.webkitFullscreenElement;
+    fullscreenWanted = false;
+    if (el && document.exitFullscreen) {
+      try {
+        var p = document.exitFullscreen();
+        if (p && p.catch) p.catch(function () {});
+      } catch (err) {}
+    }
+    teardownPlayer();
+  }
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && fullscreenWanted) {
+      fullscreenWanted = false;
+      teardownPlayer();
+    }
+  });
+  document.addEventListener("webkitfullscreenchange", function () {
+    if (!document.webkitFullscreenElement && fullscreenWanted) {
+      fullscreenWanted = false;
+      teardownPlayer();
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!video) return;
+    showChrome();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      exitPlayScreen();
+    }
+  }, true);
+
+  /* ---- Resume (WO 011): the resume point lives in
+     the server's user data and exit never clears it.
+     When a part-watched play backs out, the page's
+     Resume control is re-pointed at the spot playback
+     actually reached — updated in place when the page
+     already carries one, built in the server's own
+     markup when it does not — so Resume is pressable
+     the moment the item page is back, and pressing it
+     starts fullscreen at the saved spot. A finished
+     item has nothing to resume: the control goes. */
+  function onResume() {
+    startPlayback(parseInt(resumeBtn.getAttribute("data-resume-ticks") || "0", 10) || 0);
+  }
+  function offerResume(ticks, ended) {
+    if (ended) {
+      if (resumeBtn) { resumeBtn.remove(); resumeBtn = null; }
+      return;
+    }
+    if (ticks < 50000000) return; /* under five seconds is not a point worth offering */
+    if (!resumeBtn && playBtn && playBtn.parentNode) {
+      resumeBtn = document.createElement("button");
+      resumeBtn.type = "button";
+      resumeBtn.className = "icon-btn";
+      resumeBtn.setAttribute("data-resume", "");
+      resumeBtn.setAttribute("aria-label", "Resume");
+      resumeBtn.setAttribute("title", "Resume");
+      resumeBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>';
+      playBtn.parentNode.insertBefore(resumeBtn, playBtn.nextSibling);
+      resumeBtn.addEventListener("click", onResume);
+    }
+    if (resumeBtn) resumeBtn.setAttribute("data-resume-ticks", String(Math.floor(ticks)));
+  }
+
+  /* Play status note (WO 048): the note under the state
+     label states the play method, in both states. Direct
+     play names itself; a transcode names itself and the
+     source video codec, printed the detail pages' way.
+     paintPlayNote is the note's one writer: buildPlayer
+     paints the standing state, fallBack repaints at the
+     swap (fellBack is already set when it runs). */
+  function sourceCodecLabel() {
+    switch (videoCodec) {
+      case "h264": return "H.264";
+      case "hevc": return "HEVC";
+      case "av1": return "AV1";
+      default: return videoCodec ? videoCodec.toUpperCase() : "";
+    }
+  }
+  function paintPlayNote() {
+    if (!noteEl) return;
+    if (fellBack) {
+      var label = sourceCodecLabel();
+      noteEl.textContent = label ? "Transcoding · " + label : "Transcoding";
+    } else {
+      noteEl.textContent = "Direct play";
+    }
+    noteEl.classList.add("on");
+  }
+
+  /* ---- The in-player CC pill + panel (WO 053): the
+     detail menu's choice, reachable mid-play. A row
+     pick writes the page's one subChoice, paints the
+     detail menu to match, and applies through
+     applySubs — this face's existing mechanism — so
+     the two surfaces can never disagree. */
+  function buildCCRow(index, label) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "pb-cc-opt";
+    if (index !== null) b.setAttribute("data-sub-index", String(index));
+    var chk = document.createElement("span");
+    chk.className = "cc-check";
+    b.appendChild(chk);
+    var lab = document.createElement("span");
+    lab.textContent = label;
+    b.appendChild(lab);
+    b.addEventListener("click", function () {
+      subChoice = index;
+      paintSubChoice();
+      applySubs();
+      paintCC();
+      closeCCPanel();
+      if (ccBtn) ccBtn.focus();
+    });
+    return b;
+  }
+  function paintCC() {
+    if (ccBtn) ccBtn.classList.toggle("on", subChoice !== null);
+    ccOpts.forEach(function (o) {
+      var idx = o.hasAttribute("data-sub-index") ? parseInt(o.getAttribute("data-sub-index"), 10) : null;
+      var on = idx === subChoice;
+      o.classList.toggle("on", on);
+      var chk = o.querySelector(".cc-check");
+      if (chk) chk.textContent = on ? "✓" : "";
+    });
+  }
+  function closeCCPanel() {
+    if (!ccPanel) return;
+    ccPanel.hidden = true;
+    if (ccBtn) ccBtn.setAttribute("aria-expanded", "false");
+  }
+  function toggleCCPanel() {
+    if (!ccPanel) return;
+    var open = ccPanel.hidden;
+    ccPanel.hidden = !open;
+    if (ccBtn) ccBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      paintCC();
+      var cur = ccOpts.find(function (o) {
+        var idx = o.hasAttribute("data-sub-index") ? parseInt(o.getAttribute("data-sub-index"), 10) : null;
+        return idx === subChoice;
+      });
+      if (cur) cur.focus();
+    }
+  }
+  /* While the panel is open its keys are its own, on
+     the capture phase like the detail menu's: Escape
+     closes it (and must not reach the player's own
+     Escape handling), ↑/↓ walk its rows. A click
+     anywhere outside closes it, the menu's pattern. */
+  document.addEventListener("keydown", function (e) {
+    if (!ccPanel || ccPanel.hidden) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeCCPanel();
+      if (ccBtn) ccBtn.focus();
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    var i = ccOpts.indexOf(document.activeElement);
+    e.preventDefault();
+    e.stopPropagation();
+    var next = i < 0 ? 0 : Math.max(0, Math.min(ccOpts.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+    if (ccOpts[next]) ccOpts[next].focus();
+  }, true);
+  document.addEventListener("click", function (e) {
+    if (ccPanel && !ccPanel.hidden && !ccPanel.contains(e.target) &&
+      e.target !== ccBtn && !(ccBtn && ccBtn.contains(e.target))) closeCCPanel();
+  });
+
+  /* The player is built on Play (WO 011): the play
+     screen's DOM — picture, state label, note, bottom
+     bar — is created whole, in the Preview's structure,
+     plus one <track> per subtitle stream the menu
+     offers, pointing at the extraction route. Native
+     controls are never switched on: the chrome below
+     is the only chrome. */
+  function buildPlayer() {
+    screenEl.hidden = false;
+    boxEl = document.createElement("div");
+    boxEl.className = "play-box";
+    video = document.createElement("video");
+    video.id = "player";
+    video.playsInline = true;
+    video.preload = "auto";
+    boxEl.appendChild(video);
+    stateEl = document.createElement("span");
+    stateEl.className = "pb-state";
+    stateEl.textContent = "Playing";
+    boxEl.appendChild(stateEl);
+    noteEl = document.createElement("div");
+    noteEl.className = "playnote";
+    boxEl.appendChild(noteEl);
+    paintPlayNote();
+    var bar = document.createElement("div");
+    bar.className = "pb";
+    var nameEl = document.createElement("span");
+    var nameB = document.createElement("b");
+    nameB.textContent = itemTitle;
+    nameEl.appendChild(nameB);
+    bar.appendChild(nameEl);
+    trackEl = document.createElement("div");
+    trackEl.className = "pb-track";
+    trackEl.setAttribute("role", "slider");
+    trackEl.setAttribute("aria-label", "Seek");
+    trackEl.setAttribute("tabindex", "0");
+    fillEl = document.createElement("div");
+    fillEl.className = "pb-fill";
+    trackEl.appendChild(fillEl);
+    bar.appendChild(trackEl);
+    timeEl = document.createElement("span");
+    timeEl.textContent = "0:00 / 0:00";
+    bar.appendChild(timeEl);
+    /* WO 053: the CC pill after the time, when the file
+       carries text subtitle streams — the same streams
+       the detail menu offers (its disabled bitmap rows
+       never appear, as no <track> is built for them) —
+       with the track panel anchored above the bar's
+       right end, over the pill. */
+    if (subMenu) {
+      var subBtns = Array.prototype.slice.call(subMenu.querySelectorAll("[data-sub-index]"))
+        .filter(function (b) { return !b.disabled; });
+      if (subBtns.length) {
+        ccBtn = document.createElement("button");
+        ccBtn.type = "button";
+        ccBtn.className = "pb-cc";
+        ccBtn.textContent = "CC";
+        ccBtn.setAttribute("aria-label", "Subtitles");
+        ccBtn.setAttribute("aria-haspopup", "true");
+        ccBtn.setAttribute("aria-expanded", "false");
+        bar.appendChild(ccBtn);
+        ccPanel = document.createElement("div");
+        ccPanel.className = "pb-cc-panel";
+        ccPanel.hidden = true;
+        ccOpts = [];
+        var offRow = buildCCRow(null, "Off");
+        ccPanel.appendChild(offRow); ccOpts.push(offRow);
+        subBtns.forEach(function (b) {
+          var row = buildCCRow(parseInt(b.getAttribute("data-sub-index"), 10),
+            b.textContent.replace(/\s*\(bitmap\)\s*$/, ""));
+          ccPanel.appendChild(row); ccOpts.push(row);
+        });
+        bar.appendChild(ccPanel);
+        ccBtn.addEventListener("click", function () { toggleCCPanel(); });
+        paintCC();
+      }
+    }
+    boxEl.appendChild(bar);
+    screenEl.appendChild(boxEl);
+    if (subMenu) {
+      subMenu.querySelectorAll("[data-sub-index]").forEach(function (b) {
+        if (b.disabled) return;
+        var tr = document.createElement("track");
+        tr.kind = "subtitles";
+        tr.label = b.textContent.replace(/\s*\(bitmap\)\s*$/, "");
+        tr.srclang = b.getAttribute("data-sub-lang") || "";
+        tr.src = "/Videos/" + itemId + "/Subtitles/" + b.getAttribute("data-sub-index");
+        tr.setAttribute("data-sub-index", b.getAttribute("data-sub-index"));
+        video.appendChild(tr);
+      });
+    }
+    boxEl.addEventListener("pointermove", showChrome);
+    boxEl.addEventListener("pointerdown", showChrome);
+    wirePlayer();
+    wireSeek();
+    applySubs();
+    showChrome();
+  }
+
+  function wirePlayer() {
+    video.addEventListener("webkitendfullscreen", teardownPlayer);
+    video.addEventListener("click", togglePlay);
+    video.addEventListener("play", function () {
+      wantedPlay = true;
+      if (stateEl) stateEl.textContent = "Playing";
+      showChrome();
+      if (started && !stopped) report("/Sessions/Playing/Progress", ticksNow(), false);
+    });
+    video.addEventListener("pause", function () {
+      if (stateEl && !video.ended) stateEl.textContent = "Paused";
+      showChrome();
+      if (started && !stopped && !video.ended) report("/Sessions/Playing/Progress", ticksNow(), true);
+    });
+    video.addEventListener("seeked", function () {
+      resetStall();
+      paintChrome();
+      if (started && !stopped) report("/Sessions/Playing/Progress", ticksNow(), video.paused);
+    });
+    video.addEventListener("ended", function () {
+      endedPlayback = true;
+      if (stateEl) stateEl.textContent = "Paused";
+      showChrome();
+      if (started && !stopped) {
+        stopped = true;
+        report("/Sessions/Playing/Stopped", ticksNow(), false);
+      }
+      offerResume(0, true);
+    });
+    video.addEventListener("timeupdate", paintChrome);
+    video.addEventListener("durationchange", paintChrome);
+    /* The text tracks register as the metadata arrives;
+       a subtitle choice made before Play applies then.
+       The stall watch arms here too: from metadata on,
+       the playhead and the painted frames are facts the
+       stall-kill can judge. */
+    video.addEventListener("loadedmetadata", function () {
+      applySubs();
+      paintChrome();
+      startStallWatch();
+    });
+    video.addEventListener("playing", startStallWatch);
+    wireSource();
+  }
+
+  /* ---- The stall-kill (WO 011). The old rescue family
+     was codec-blind and the Broly press proved it: the
+     capability probe asked only about the CONTAINER
+     (canPlayType("video/x-matroska") — any answer let
+     the raw file through, HEVC video and all), and the
+     watchdog fired only while readyState was 0, so an
+     element that loaded metadata, decoded the AAC audio
+     and advanced its playhead under a black picture —
+     0:14 on the pill, no element error — disarmed every
+     rescue at once. Two replacements, in order:
+
+     1. A codec-aware probe BEFORE any source is set:
+     the container's type carrying a codecs= string
+     built from the item's probed streams (the config
+     carries them). A browser that cannot decode the
+     video codec answers empty and the play starts on
+     the transcode through the same one-time swap.
+
+     2. A progress watch AFTER metadata: while the
+     element is unpaused and meant to be playing, it
+     samples the playhead and the count of PAINTED
+     video frames (getVideoPlaybackQuality, with the
+     WebKit and Firefox counters behind it). Time
+     advancing while no frame ever paints — the exact
+     0:14 shape — or a playhead frozen outright both
+     fire the same one-time swap. The transcode carries
+     the position the direct play had reached, so the
+     swap continues the watch, never restarts it. */
+  function videoCodecString() {
+    switch (videoCodec) {
+      case "h264": return "avc1.640028";
+      case "hevc": return (colorTransfer === "smpte2084" || colorTransfer === "arib-std-b67") ? "hev1.2.4.L120.B0" : "hev1.1.6.L120.B0";
+      case "av1": return "av01.0.05M.08";
+      case "vp9": return "vp09.00.10.08";
+      case "vp8": return "vp8";
+      case "mpeg4": return "mp4v.20.8";
+    }
+    return "";
+  }
+  function audioCodecString() {
+    switch (audioCodec) {
+      case "aac": return "mp4a.40.2";
+      case "mp3": return "mp3";
+      case "opus": return "opus";
+      case "vorbis": return "vorbis";
+      case "flac": return "flac";
+      case "ac3": return "ac-3";
+      case "eac3": return "ec-3";
+      case "alac": return "alac";
+    }
+    return "";
+  }
+  function codecProbeType(containerType) {
+    var codecs = [];
+    var vc = videoCodecString();
+    if (vc) codecs.push(vc);
+    var ac = audioCodecString();
+    if (ac) codecs.push(ac);
+    if (!codecs.length) return containerType;
+    return containerType + '; codecs="' + codecs.join(", ") + '"';
+  }
+  function paintedFrameCount() {
+    if (!video) return -1;
+    try {
+      if (typeof video.getVideoPlaybackQuality === "function") {
+        var q = video.getVideoPlaybackQuality();
+        if (q && typeof q.totalVideoFrames === "number") return q.totalVideoFrames;
+      }
+    } catch (err) {}
+    if (typeof video.webkitDecodedFrameCount === "number") return video.webkitDecodedFrameCount;
+    if (typeof video.mozPaintedFrames === "number") return video.mozPaintedFrames;
+    return -1;
+  }
+  function resetStall() {
+    if (!video) { stall = null; return; }
+    stall = { t: video.currentTime || 0, frames: paintedFrameCount(), unpainted: 0, stuck: 0 };
+  }
+  function startStallWatch() {
+    if (!video || stallTimer) return;
+    resetStall();
+    stallTimer = setInterval(checkStall, 1000);
+  }
+  function stopStallWatch() {
+    if (stallTimer) { clearInterval(stallTimer); stallTimer = null; }
+    stall = null;
+  }
+  function checkStall() {
+    if (!video || fellBack || video.paused || video.ended || seeking) { resetStall(); return; }
+    if (video.readyState < 1 || !stall) { resetStall(); return; }
+    var nowT = video.currentTime || 0;
+    var frames = paintedFrameCount();
+    var advanced = nowT - stall.t >= 0.2;
+    var painted = frames > stall.frames || (frames < 0 && video.videoWidth > 0 && video.readyState >= 3);
+    if (advanced && !painted) stall.unpainted++; else stall.unpainted = 0;
+    if (!advanced) stall.stuck++; else stall.stuck = 0;
+    stall.t = nowT;
+    if (frames >= 0) stall.frames = frames;
+    if (stall.unpainted >= 2 || stall.stuck >= 4) fallBack();
+  }
+
+  /* Direct play first — zero server cost when the browser can
+     decode the file itself. If the browser refuses it (an MKV
+     or HEVC file in most browsers) or nothing arrives at all,
+     swap ONCE to the same stream with static=false, which is
+     GoFin's transcoded MP4. The flag stops any loop: if the
+     transcode also fails, the player just shows its error.
+     The 2ax server guard's contract is untouched: the page
+     still asks for the raw file first with static=true, and
+     the guard still answers a browser's unplayable ask with
+     the transcode from the server side. */
+  function fallBack() {
+    if (!video || fellBack || transcodeSrc === directSrc) return;
+    fellBack = true;
+    stopStallWatch();
+    /* The one-time swap CHOOSES its target (Phase 2r): a
+       browser that natively plays HLS (WebKit — Safari and
+       every iOS browser) gets the HLS stream, because
+       WebKit's media loader refuses the progressive
+       transcode (it ignores byte ranges), which is why
+       Jellyfin serves iOS over HLS. Everyone else keeps
+       the progressive transcode, exactly as before. */
+    var target = transcodeSrc;
+    if (video.canPlayType && video.canPlayType("application/vnd.apple.mpegurl")) {
+      var hlsSrc = directSrc.replace("/stream?static=true", "/master.m3u8");
+      if (hlsSrc !== directSrc) target = hlsSrc;
+    }
+    paintPlayNote();
+    /* The swap continues the watch at the spot the
+       direct play had reached — never a restart. */
+    var at = 0;
+    try { at = video.currentTime || 0; } catch (err) {}
+    video.src = target;
+    video.load();
+    if (at > 0) {
+      var restore = function () {
+        video.removeEventListener("loadedmetadata", restore);
+        try { video.currentTime = at; } catch (err) {}
+      };
+      video.addEventListener("loadedmetadata", restore);
+    }
+    if (wantedPlay) {
+      var p = video.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+  }
+  function wireSource() {
+    transcodeSrc = directSrc.replace("static=true", "static=false");
+    video.addEventListener("error", fallBack);
+    /* Codec-aware start (WO 011, growing Phase 2p): the
+       container is known before any load, and now the
+       codecs are too — the scanner probed them and the
+       play config carries them. Ask the browser the
+       whole question: container AND codecs, in one
+       canPlayType with a codecs= string. An empty
+       answer means this browser cannot decode what is
+       actually in the file, so start on the transcode
+       through the same one-time swap, no error event
+       required. A browser that claims the whole file
+       keeps direct play first, with the error path and
+       the stall watch standing behind it as backstops. */
+    var containerTypes = {
+      mkv: "video/x-matroska", webm: "video/webm",
+      mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime",
+      avi: "video/x-msvideo", ts: "video/mp2t", m2ts: "video/mp2t",
+      wmv: "video/x-ms-wmv", flv: "video/x-flv", ogv: "video/ogg",
+      "3gp": "video/3gpp"
+    };
+    var containerType = containerTypes[container];
+    if (containerType && video.canPlayType) {
+      var probeType = codecProbeType(containerType);
+      if (!video.canPlayType(probeType)) {
+        fallBack();
+      }
+    }
+    /* Stall watchdog, first form: metadata never arrived and
+       nothing is buffered after 6s — treat it as a refusal,
+       not a wait. The progress form (checkStall) arms at
+       metadata and judges what happens after it. */
+    watchdogTimer = setTimeout(function () {
+      if (video && video.readyState === 0) fallBack();
+    }, 6000);
+    video.addEventListener("canplay", function () { if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; } });
+    /* The direct source loads last, and only when the
+       codec probe did not already swap it away. */
+    if (!fellBack) video.src = directSrc;
+  }
+
+  /* One funnel for Play and Resume (Phases 2aa + 2aj,
+     WO 011): build the player on the press, seek when a
+     resume point was asked for, then play and take the
+     play screen fullscreen in the same act — and open
+     the play session's reporting with the position
+     playback actually starts from. */
+  function startPlayback(fromTicks) {
+    if (!video) buildPlayer();
+    if (fromTicks > 0) {
+      var seek = function () {
+        video.removeEventListener("loadedmetadata", seek);
+        try { video.currentTime = fromTicks / 10000000; } catch (err) {}
+      };
+      if (video.readyState >= 1) seek();
+      else video.addEventListener("loadedmetadata", seek);
+    }
+    video.play();
+    goFullscreen();
+    if (!started) {
+      started = true;
+      stopped = false;
+      endedPlayback = false;
+      playSessionId = "web-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 4294967296).toString(36);
+      report("/Sessions/Playing", fromTicks, false);
+      startProgressTimer();
+    }
+  }
+  if (playBtn) playBtn.addEventListener("click", function () { startPlayback(0); });
+  if (resumeBtn) resumeBtn.addEventListener("click", onResume);
+
+  /* ---- Subtitles (Phase 2aj): the icon opens the menu
+     of the file's own tracks; choosing one points the
+     player's matching text track at "showing" and every
+     other at "disabled" (WO 053 fault fix: a "hidden"
+     track still downloads its WebVTT, and that download
+     is a whole-file extraction serialised behind one
+     server mutex, so hiding the rest queued an extraction
+     per track ahead of the chosen one and the pick took
+     minutes to land on a big file; a disabled track
+     neither renders nor downloads). The choice is the
+     page's state, so it can be made before Play and
+     applies when the player is built. Off is a choice
+     like any other. On the HLS path (WebKit's native
+     player) the browser runs the stream's own caption
+     handling and page tracks do not apply — the menu
+     still records the choice, and the direct/transcode
+     paths honour it. */
+  function applySubs() {
+    if (!video) return;
+    var els = video.querySelectorAll("track");
+    for (var i = 0; i < els.length; i++) {
+      var tt = video.textTracks[i];
+      if (!tt) continue;
+      tt.mode = (subChoice !== null && els[i].getAttribute("data-sub-index") === String(subChoice)) ? "showing" : "disabled";
+    }
+  }
+  function closeSubMenu() {
+    if (!subMenu) return;
+    subMenu.hidden = true;
+    if (subsBtn) subsBtn.setAttribute("aria-expanded", "false");
+  }
+  function paintSubChoice() {
+    if (!subMenu) return;
+    subMenu.querySelectorAll(".sub-opt").forEach(function (b) {
+      var on = (subChoice === null && b.hasAttribute("data-sub-off")) ||
+        (subChoice !== null && b.getAttribute("data-sub-index") === String(subChoice));
+      b.classList.toggle("on", on);
+    });
+    paintCC();  /* WO 053: the player's pill + panel paint the same choice */
+  }
+  if (subsBtn && subMenu) {
+    subsBtn.addEventListener("click", function () {
+      var open = subMenu.hidden;
+      subMenu.hidden = !open;
+      subsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    subMenu.querySelectorAll(".sub-opt").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.disabled) return;
+        subChoice = b.hasAttribute("data-sub-off") ? null : parseInt(b.getAttribute("data-sub-index"), 10);
+        paintSubChoice();
+        applySubs();
+        closeSubMenu();
+        subsBtn.focus();
+      });
+    });
+    /* While the menu is open its keys are its own: Escape
+       closes it (and must not reach the page's
+       Escape-to-Back driver), ↑/↓ walk its options. The
+       listener rides the capture phase so it sees the
+       key before the document drivers do. */
+    document.addEventListener("keydown", function (e) {
+      if (subMenu.hidden) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeSubMenu();
+        subsBtn.focus();
+        return;
+      }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      var opts = Array.prototype.slice.call(subMenu.querySelectorAll(".sub-opt")).filter(function (b) { return !b.disabled; });
+      var i = opts.indexOf(document.activeElement);
+      e.preventDefault();
+      e.stopPropagation();
+      var next = i < 0 ? 0 : Math.max(0, Math.min(opts.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+      if (opts[next]) opts[next].focus();
+    }, true);
+    document.addEventListener("click", function (e) {
+      if (!subMenu.hidden && !subMenu.contains(e.target) && e.target !== subsBtn && !subsBtn.contains(e.target)) closeSubMenu();
+    });
+  }
+
+  /* ---- Thumbs (Phase 2aj): "for my own records" — the
+     pair toggles the one Likes fact on the user's item
+     data, through the API's own UserData write. Pressing
+     the lit thumb again clears it; pressing the other
+     moves it. The paint follows the server's answer, not
+     the press, so the icons never claim a state the
+     record doesn't hold. */
+  var likes = likeBtn ? (likeBtn.classList.contains("on") ? true : (dislikeBtn && dislikeBtn.classList.contains("on") ? false : null)) : null;
+  function paintLikes(v) {
+    likes = v;
+    if (likeBtn) {
+      likeBtn.classList.toggle("on", v === true);
+      likeBtn.setAttribute("aria-pressed", v === true ? "true" : "false");
+    }
+    if (dislikeBtn) {
+      dislikeBtn.classList.toggle("on", v === false);
+      dislikeBtn.setAttribute("aria-pressed", v === false ? "true" : "false");
+    }
+  }
+  function sendLikes(v) {
+    try {
+      var p = fetch("/Users/" + userId + "/Items/" + itemId + "/UserData", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ Likes: v })
+      });
+      p.then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (dto) { if (dto) paintLikes(dto.Likes === undefined ? null : dto.Likes); })
+        .catch(function () {});
+    } catch (err) {}
+  }
+  if (likeBtn) likeBtn.addEventListener("click", function () { sendLikes(likes === true ? null : true); });
+  if (dislikeBtn) dislikeBtn.addEventListener("click", function () { sendLikes(likes === false ? null : false); });
+
+  /* ---- Finished (WO 036): the checkmark ahead of
+     the thumbs — the user's own declaration that a
+     title is done. It rides the API's PlayedItems
+     routes: POST stands the played flag, DELETE
+     clears it, and the record's resume point stands
+     either way, so clearing the check returns the
+     title to the resume lists where it left off.
+     The paint follows the server's answer, as the
+     thumbs' does. */
+  var finished = finishedBtn ? finishedBtn.classList.contains("on") : false;
+  function paintFinished(v) {
+    finished = !!v;
+    if (finishedBtn) {
+      finishedBtn.classList.toggle("on", finished);
+      finishedBtn.setAttribute("aria-pressed", finished ? "true" : "false");
+    }
+  }
+  function sendFinished(v) {
+    try {
+      var p = fetch("/Users/" + userId + "/PlayedItems/" + itemId, { method: v ? "POST" : "DELETE" });
+      p.then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (dto) { if (dto) paintFinished(!!dto.Played); })
+        .catch(function () {});
+    } catch (err) {}
+  }
+  if (finishedBtn) finishedBtn.addEventListener("click", function () { sendFinished(!finished); });
+})();
+</script>
+</body>
+</html>

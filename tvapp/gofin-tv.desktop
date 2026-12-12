@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=GoFin TV
+Exec=chromium --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble http://localhost:8096
+X-GNOME-Autostart-enabled=true

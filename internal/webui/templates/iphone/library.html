@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>{{.Library.Name}} · {{.ServerName}}</title>
+<link rel="icon" type="image/png" href="{{.Favicon}}">
+{{template "iphone-webapp" .}}
+{{template "iphone-styles" .}}
+</head>
+<body>
+<div class="app fixed">
+  {{template "iphone-brand" .}}
+
+  <label class="searchbar">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#cfe6f5" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+    <input id="ip-search" type="search" placeholder="Search the library…" autocomplete="off">
+  </label>
+
+  {{/* WO 034: the clock stands at the right end of
+       the backlink row — the preview's placement,
+       this face's "above Movies" — a lone icon whose
+       name rides its aria-label, never a text label.
+       It opens the Continue Watching view. */}}
+  <div class="libhead">
+    <a class="backlink" href="/">← Libraries</a>
+    <a class="clockbtn" id="to-unfinished" href="/web/unfinished" aria-label="Continue Watching — up next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></a>
+  </div>
+
+  <div class="sectionhead">
+    <h2>{{.Library.Name}}</h2>
+    {{if .Items}}<span class="count">{{len .Items}} titles</span>{{end}}
+  </div>
+
+  {{if .Items}}
+  {{/* The slide (Phase 2ba): one row of posters in
+       the standard 2:3 box, sized from the screen's
+       height so the row fills the view down to the
+       tab bar, bleeding to the right edge of the
+       screen so the next poster peeks as the scroll
+       cue — the slide is the library's only browser
+       (the Titles menu is cut). The first card
+       stands selected — the preview's own initial
+       state, its title underlined; a press moves
+       the underline to the pressed card in the same
+       press that opens it. */}}
+  <div class="shelf" id="ip-shelf" aria-label="{{.Library.Name}} — slide left or right">
+    {{range $i, $c := .Items}}
+    <a class="card{{if eq $i 0}} selected{{end}}" href="/web/item/{{$c.Item.ID}}" data-title="{{$c.Item.Name}}">
+      {{if posterurl $c.Item}}<img class="poster" src="{{posterurl $c.Item}}" alt="" loading="lazy">{{else}}<div class="poster ph">{{logo}}<div class="ph-title">{{$c.Item.Name}}</div>{{if $c.Item.ProductionYear}}<div class="ph-year">{{$c.Item.ProductionYear}}</div>{{end}}</div>{{end}}
+      <h3>{{$c.Item.Name}}</h3>
+      <div class="meta">{{$c.Meta}}{{if $c.Item.CommunityRating}} · <span class="star">★</span> {{rating $c.Item.CommunityRating}}{{end}}</div>
+    </a>
+    {{end}}
+  </div>
+  <div class="slidebar" id="ip-slidebar">
+    <div class="slidenav">
+      <button type="button" class="arrow" id="ip-slide-prev" aria-label="Slide left">‹</button>
+      <button type="button" class="arrow" id="ip-slide-next" aria-label="Slide right">›</button>
+    </div>
+  </div>
+  <p class="noresults" id="ip-noresults" style="display:none">Nothing in {{.Library.Name}} matches that search.</p>
+  {{else}}
+  <div class="empty">This library is empty.</div>
+  {{end}}
+</div>
+{{template "iphone-tabs" .}}
+{{template "iphone-clock" .}}
+<script>
+(function () {
+  /* The preview's slide, wired to real titles. The
+     arrows slide the row by one card — the preview's
+     own step, the card's width plus the gap, read
+     off the first card (its 164 fallback when the
+     row stands empty); the live search filters the
+     slide from the one input — the preview
+     re-renders its row from the filter, the build
+     filters the server-rendered cards in place, the
+     same visible result, the slide's scroll reset
+     to the start as the preview's re-render resets
+     it — and the no-results line (the preview's
+     words, wearing this library's name) stands when
+     nothing matches, the slide bar standing down
+     with the row it serves. One tap opens: a card
+     is a plain link, and the press moves the
+     selection underline onto it in the same press —
+     no first-tap focus step, no growth, no
+     highlight box. */
+  var input = document.getElementById("ip-search");
+  var shelf = document.getElementById("ip-shelf");
+  var bar = document.getElementById("ip-slidebar");
+  var none = document.getElementById("ip-noresults");
+  function slideStep() {
+    var c = shelf.querySelector(".card");
+    return c ? c.offsetWidth + 12 : 164;
+  }
+  if (shelf) {
+    shelf.addEventListener("pointerdown", function (e) {
+      var card = e.target.closest ? e.target.closest(".card") : null;
+      if (!card) return;
+      shelf.querySelectorAll(".card.selected").forEach(function (c) { c.classList.remove("selected"); });
+      card.classList.add("selected");
+    });
+    var prev = document.getElementById("ip-slide-prev");
+    var next = document.getElementById("ip-slide-next");
+    if (prev) prev.addEventListener("click", function () { shelf.scrollBy({ left: -slideStep(), behavior: "smooth" }); });
+    if (next) next.addEventListener("click", function () { shelf.scrollBy({ left: slideStep(), behavior: "smooth" }); });
+  }
+  if (!input || !shelf) return;
+  input.addEventListener("input", function () {
+    var filter = input.value.trim().toLowerCase();
+    var shown = 0;
+    shelf.querySelectorAll(".card").forEach(function (card) {
+      var hit = !filter || (card.getAttribute("data-title") || "").toLowerCase().indexOf(filter) !== -1;
+      card.style.display = hit ? "" : "none";
+      if (hit) shown++;
+    });
+    shelf.scrollLeft = 0;
+    if (none) none.style.display = shown ? "none" : "block";
+    if (bar) bar.style.display = shown ? "" : "none";
+  });
+})();
+</script>
+</body>
+</html>

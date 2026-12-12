@@ -1,0 +1,1800 @@
+{{define "styles"}}
+<style>
+  /* ============================================================
+     GoFin's face — the OSMC look, from the skin's own numbers.
+     Phase 2f rebuilt this stylesheet to match the approved
+     Look Preview (which was itself built from osmc/skin.osmc):
+
+       colors/defaults.xml — BackgroundColor E6009CC7 (#009CC7
+         at 90%), SelectedColor FF00C8FF, TextColorFO FFFFFFFF,
+         TextColorNF 80FFFFFF (white 50%), DisabledColor 88555555,
+         DarkenColor 66000000 (40% black).
+       xml/Font.xml — SourceSansPro: list Font36-light (34),
+         focused Font48-bold (46) + Font27 (25) sub-line,
+         detail Font72-bold (68), body Font25 (23, 1.3 spacing).
+       xml/Viewtype51.xml + Coordinates — poster 405x600 at
+         left 120; list at left 750, width 1050, height 720;
+         row 72, focused row 144, focusposition 4; scroll
+         240ms sine-out; poster swap fades 200ms.
+
+     Sizes below are in cqw against the page wrap (1cqw = 1% of
+     the content width), exactly as the preview scaled them from
+     the 1920-wide skin canvas; px floors keep small windows
+     readable. Values only — no skin assets are used.
+     ============================================================ */
+  /* Embedded typeface (Phase 2l): Source Sans 3, latin subset,
+     weights 300/400/600/700, shipped inside the binary as
+     woff2 under /static/fonts/ and served by the server itself
+     — no runtime CDN dependency, so the face the stack below
+     names is the face that actually renders on LAN clients. */
+  @font-face {
+    font-family: "Source Sans 3"; font-style: normal; font-weight: 300; font-display: swap;
+    src: url("/static/fonts/source-sans-3-latin-300-normal.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Source Sans 3"; font-style: normal; font-weight: 400; font-display: swap;
+    src: url("/static/fonts/source-sans-3-latin-400-normal.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Source Sans 3"; font-style: normal; font-weight: 600; font-display: swap;
+    src: url("/static/fonts/source-sans-3-latin-600-normal.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Source Sans 3"; font-style: normal; font-weight: 700; font-display: swap;
+    src: url("/static/fonts/source-sans-3-latin-700-normal.woff2") format("woff2");
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    --blue: #009CC7;
+    --selected: var(--accent, #00C8FF);
+    --fo: #ffffff;
+    --nf: rgba(255, 255, 255, 0.5);
+    --nf-soft: rgba(241, 241, 241, 0.33);
+    --disabled: rgba(140, 140, 140, 0.65);
+    --deep-0: #030F16; --deep-1: #041A26; --deep-2: #07293A; --deep-3: #0A3D54;
+    --line: rgba(255, 255, 255, 0.14);
+    --u: clamp(40px, 6.7vh, 72px);   /* one list row: 72 on a 1080 canvas */
+    --ease: cubic-bezier(.61, 1, .88, 1);  /* the skin's 240ms sine-out */
+    margin: 0; color: var(--fo);
+    font-family: "Source Sans 3", "Source Sans Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(1100px 620px at 85% -10%, rgba(0, 156, 199, .28), transparent 60%),
+      radial-gradient(900px 700px at -10% 110%, rgba(0, 200, 255, .10), transparent 55%),
+      linear-gradient(168deg, var(--deep-3) 0%, var(--deep-2) 34%, var(--deep-1) 68%, var(--deep-0) 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  /* An item page with a backdrop lays it under the blue,
+     darkened the skin's way (BackgroundColor over fanart
+     darkened by DarkenColor). --fanart is set inline. */
+  body.has-fanart::before {
+    content: ""; position: fixed; inset: 0; z-index: -1;
+    background:
+      linear-gradient(168deg, rgba(0, 156, 199, .55), rgba(3, 15, 22, .88) 75%),
+      var(--fanart) center / cover no-repeat;
+  }
+  body.light {
+    --fo: #10222f; --nf: rgba(16, 34, 47, 0.58); --nf-soft: rgba(16, 34, 47, 0.4);
+    --disabled: rgba(90, 90, 90, 0.65); --line: rgba(16, 34, 47, 0.16);
+    background:
+      radial-gradient(1100px 620px at 85% -10%, rgba(0, 156, 199, .16), transparent 60%),
+      linear-gradient(168deg, #eaf4f9 0%, #dcebf3 55%, #cfe2ec 100%);
+    background-attachment: fixed;
+  }
+  body.light.has-fanart::before {
+    background:
+      linear-gradient(168deg, rgba(234, 244, 249, .82), rgba(220, 235, 243, .94) 75%),
+      var(--fanart) center / cover no-repeat;
+  }
+  ::selection { background: rgba(0, 200, 255, .35); }
+  a { color: var(--selected); }
+
+  .wrap { container-type: inline-size; max-width: 1920px; margin: 0 auto; padding: 0 6.25% 4rem; }
+
+  /* ---------- header: fin + wordmark left, clock right ---------- */
+  header {
+    display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap;
+    padding: 1.6rem 0 1.1rem;
+  }
+  header .brand {
+    color: var(--fo); text-decoration: none; display: inline-flex; align-items: center; gap: .6rem;
+    font-size: 1.65rem; font-weight: 300; letter-spacing: .16em; line-height: 1;
+  }
+  header .brand .word b { font-weight: 700; }
+  header .brand svg.logo { height: 38px; width: 50px; flex: none; color: var(--fo); }
+  header .spacer { flex: 1; }
+  /* The clock takes the Space's scale (Phase 2z): 1.55cqw,
+     the skin's top-bar size — the flat 1rem it replaces left
+     it visibly smaller than every other element the preview
+     scales, the brand included. */
+  header .clock {
+    color: var(--nf); font-weight: 300; letter-spacing: .04em;
+    font-variant-numeric: tabular-nums; font-size: max(12px, 1.55cqw);
+  }
+  header nav { display: flex; gap: 1.4rem; align-items: center; }
+  header nav a {
+    color: var(--nf); text-decoration: none; font-weight: 300; font-size: 1rem;
+    transition: color .18s;
+  }
+  header nav a:hover, header nav a:focus-visible { color: var(--fo); }
+  header form.search input[type=search] {
+    padding: .45rem .8rem; border-radius: 999px; border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .05); color: var(--fo); width: 240px; max-width: 100%;
+    font: inherit; font-weight: 300;
+  }
+  body.light form.search input[type=search] { background: rgba(255, 255, 255, .5); }
+  header form.search input[type=search]::placeholder { color: var(--nf); }
+  header form.search input[type=search]:focus { border-color: var(--fo); outline: none; }
+
+  main { display: block; }
+  .muted, .meta, .sub { color: var(--nf); }
+  .meta { font-weight: 300; display: flex; flex-wrap: wrap; gap: .35rem .6rem; }
+  .sub { font-size: .9rem; margin-top: .25rem; font-weight: 300; }
+  code { color: var(--nf); }
+
+  /* ---------- Viewtype 51 list blocks ---------- */
+  .v51 { margin: 0 0 3.2rem; }
+  .v51-head {
+    display: flex; justify-content: space-between; gap: 1rem; align-items: baseline;
+    font-size: max(12px, 1.55cqw); font-weight: 300; color: var(--nf); letter-spacing: .05em;
+    margin: 0 0 .8rem;
+  }
+  .v51-head b { color: var(--fo); font-weight: 600; }
+  .v51-cols { display: flex; gap: 5.5%; align-items: flex-start; }
+
+  /* The poster rail: the skin's 405x600 frame, sticky so it
+     holds while the list glides. Layers crossfade in 200ms. */
+  /* min-width: 0 on the rail and flex: none on its frame
+     (Phase 2cq, WO 051 round 4): the same pins the TV app
+     took. This face's under-text wraps (no nowrap), so the
+     text-grows-the-pane mechanism never fired here — the
+     pin makes the standard structural instead of
+     incidental: the rail's width is its basis, the frame's
+     height follows its width, whatever the title says. */
+  .rail { flex: 0 0 24%; max-width: 405px; min-width: 0; position: sticky; top: 1.2rem; }
+  .rail-poster {
+    position: relative; flex: none; aspect-ratio: 2 / 3; border-radius: .28rem; overflow: hidden;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .45); background: var(--deep-2);
+    /* The frame's shape itself can glide (Phase 2ak): at
+       the series page's episodes level it opens to the
+       wide frame, below. */
+    transition: aspect-ratio 240ms var(--ease);
+  }
+  .rail-layer { position: absolute; inset: 0; opacity: 0; transition: opacity .2s ease; }
+  .rail-layer.show { opacity: 1; }
+  .rail-layer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rail-ph {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 9%; background: linear-gradient(168deg, var(--deep-3), var(--deep-1) 62%, rgba(0, 0, 0, .38));
+  }
+  .rail-ph .ph-title { font-weight: 300; font-size: max(15px, 2.2cqw); line-height: 1.12; color: #fff; }
+  .rail-ph .ph-title b { font-weight: 700; }
+  /* The placeholder's year line (Phase 2m): the Space's
+     .poster .p-year, under the title inside the placeholder —
+     margin .45em, muted white, letterspaced. */
+  .rail-ph .ph-year { margin-top: .45em; font-size: max(10px, 1.35cqw); color: rgba(255, 255, 255, .65); font-weight: 400; letter-spacing: .08em; }
+  /* The placeholder's fin (Phase 2z): the Space's poster
+     composition carries the white fin at the top right,
+     half-faded — .poster .p-fin (top 8%, right 7%, width
+     26%, opacity .5). The shipped placeholder composed the
+     title and the year (Phase 2m) but never the fin, so
+     every artwork-less item wore a bare gradient the
+     preview never shows. The mark is the header's own logo
+     bytes, set white here whatever the theme: it sits on
+     the placeholder's dark gradient, as in the Space. */
+  .rail-ph > svg.logo {
+    position: absolute; top: 8%; right: 7%; width: 26%; height: auto;
+    opacity: .5; color: #fff;
+  }
+  .rail-under { margin-top: .8em; font-size: max(11px, 1.3cqw); color: var(--nf); font-weight: 300; }
+  .rail-under b { color: var(--fo); font-weight: 600; display: block; font-size: 1.08em; }
+
+  /* The pane (Phase 2ai): the design went to the source —
+     the OSMC tour video and the skin that plays it. In
+     Viewtype51's composition the left of the screen is a
+     PANE: a solid deep-teal panel holding, top to bottom,
+     the section label, the focused item's poster, and its
+     data line at the bottom; the text list lives beside
+     it and only beside it. The panel colour is the skin's
+     BackgroundColor (#009CC7 at 90%) deepened to the
+     palette's deep-3 so it sits in GoFin's blues. The
+     panel stretches the list row's full height — label at
+     the top, data line pinned to the bottom by the auto
+     margin, poster between — and the rail's sticky hold
+     keeps the whole panel planted while the list glides.
+     Library browse, search results and the series page's
+     two levels all wear this one composition: the same
+     outlay from front to back, per his consistency rule. */
+  .rail.pane {
+    background: rgba(10, 61, 84, .94); border-radius: .28rem;
+    padding: 1.1rem 1.1rem 1.2rem; align-self: stretch;
+    display: flex; flex-direction: column;
+  }
+  body.light .rail.pane { background: rgba(255, 255, 255, .55); }
+  .pane-label {
+    font-size: max(12px, 1.55cqw); font-weight: 600; color: var(--fo);
+    letter-spacing: .05em; margin-bottom: 1em;
+  }
+  .rail.pane .rail-under { margin-top: auto; padding-top: 1em; }
+  /* Phase 2cr: the under-poster badge row — the audio
+     logo, the codec's proper name, the resolution tier
+     and the channels, white on the blue, ONE row that
+     never wraps; the pane clips what does not fit (the
+     box never moves, the WO 051 rule). The logos are the
+     vendors' own sourced artwork (badges.go). */
+  .badge-row { display: inline-flex; align-items: center; gap: .85em; color: #fff; font-weight: 700; letter-spacing: .14em; white-space: nowrap; }
+  .badge-row .badge-logo { height: 1em; width: auto; display: block; flex: none; }
+  /* WO 052 symbol standard (Nov 28,
+     ecosystem-wide): one mark per family -- the
+     double-D for any Dolby format, the dts wordmark
+     for any DTS format -- sized by the ONE rule on
+     .badge-row .badge-logo above (1em: the mark stands
+     in line with the row type, like a capital letter
+     beside it). The per-tier lockup heights are gone
+     with the lockups. The browse row keeps ONE fit
+     scale (.8em) for every title, so sizes never jump
+     between titles, and the row is CENTRED under the
+     poster (Nov 28), balanced across the
+     poster's width. Every visible badge row on this
+     face stands in a rail-under (the browse panes), so
+     the one rule covers them all. The item page's own
+     badge row stands under its poster (.detail-badges
+     below). */
+  .rail-under .badge-row { display: flex; justify-content: center; max-width: 100%; font-size: .8em; }
+  /* WO 052 placement — FINAL (Nov 28: "It's
+     supposed to be under the poster"): the detail
+     page's badge row in the left rail, directly under
+     the poster, above the plain specs. (The right-pane
+     move from earlier the same evening is superseded.)
+     Symbol standard sizing (the one 1em rule above),
+     and the row is CENTRED under the poster
+     (Nov 28), balanced across the poster's width. The
+     identical rules stand in the TV app's index.html. */
+  .detail-badges { margin-top: 1.4em; }
+  .detail-badges .badge-row { display: flex; justify-content: center; }
+  /* The episodes pane breathes wider (Phase 2ak). From
+     watching the OSMC tour's series section: at the final
+     level — the episodes — the left pane expands to hold
+     the landscape chapter captures, and the move is fluid,
+     "hardly notice." His scoping was exact: "youre only
+     editing ONE menu. thats the last menu UI of the shows.
+     so shows into seasons. seasons into episodes. episodes
+     is the only one that youre changing the left pane
+     size." So the expansion hangs off the LEVEL, not the
+     page: the driver marks the block at-episodes exactly
+     while an episodes window is the active level, and only
+     then do these rules bite — the seasons level, the
+     shows level and every other surface keep the geometry
+     they have, to the pixel. The frame the pane opens to
+     is the captures' own shape, 16:9 — able to hold at
+     least a landscape picture — and what rides in it is
+     the season's cover (his call: "season cover in the
+     wide frame"; the blanket rule stands, episodes never
+     wear their own still). The cover is shown WHOLE,
+     never cropped: object-fit contain letterboxes the
+     portrait on the frame's deep ground, and a landscape
+     image would fill the frame edge to edge. The widening
+     rides the skin's own 240ms sine-out — pane, frame and
+     the data line's pin settle together, the same glide
+     language as the rows. */
+  .rail.pane { transition: flex-basis 240ms var(--ease), max-width 240ms var(--ease); }
+  .v51.at-episodes .rail.pane { flex-basis: 42%; max-width: 680px; }
+  .v51.at-episodes .rail-poster { aspect-ratio: 16 / 9; }
+  .v51.at-episodes .rail-layer img { object-fit: contain; }
+  /* The composition's foot: the keys hint at the left,
+     the count at the right — the skin puts the count at
+     the list's bottom right ("68 Movies"). */
+  .v51-foot {
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 1rem; margin-top: .6rem;
+  }
+  .v51-foot .v51-hint { margin-top: 0; }
+  .v51-count { color: var(--nf); font-weight: 300; font-size: max(10px, 1.2cqw); white-space: nowrap; }
+
+  /* The list window: 10 row-units tall (720 on the canvas).
+     The mask fades the BOTTOM edge only (Phase 2ay, from
+     the settled Look Preview): the preview's list window
+     carries no top fade — the list starts solid under the
+     pane label and dissolves only where it runs on. The
+     two-edge fade this replaces was the skin-list reading
+     the earlier phases shipped; the owner's settled
+     preview is the bible and it wears the one edge. */
+  .v51-window {
+    flex: 1 1 auto; min-width: 0; height: calc(var(--u) * 10);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    padding-right: 4%;
+    -webkit-mask-image: linear-gradient(180deg, #000, #000 93%, transparent);
+            mask-image: linear-gradient(180deg, #000, #000 93%, transparent);
+  }
+  /* At the end of the list the fade lifts (Phase 2bz, from the
+     settled Look Preview): the mask exists to say "more waits
+     below" — at the end nothing waits, and the last row reads
+     whole. The driver toggles the class. */
+  .v51-window.at-end {
+    -webkit-mask-image: none;
+            mask-image: none;
+  }
+  .v51-window::-webkit-scrollbar { display: none; }
+  /* Inactive pane levels (Phase 2ah): the series browser's
+     hidden windows — every season's episodes but the open
+     one — leave the flex row entirely. */
+  .v51-window[hidden] { display: none; }
+  .pane-empty { color: var(--nf); font-weight: 300; padding: 1em .6em; }
+  .v51-window.short { height: auto; max-height: calc(var(--u) * 10); }
+  .v51-row {
+    display: flex; flex-direction: column; justify-content: center;
+    height: var(--u); padding-left: .6em; overflow: hidden; cursor: pointer;
+    text-decoration: none; color: var(--nf);
+    transition: height 240ms var(--ease), transform 240ms var(--ease);
+  }
+  .v51-row .r-title {
+    font-size: max(14px, 1.77cqw); font-weight: 300; color: var(--nf);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15;
+    transition: color .15s;
+  }
+  .v51-row .r-sub {
+    font-size: max(11px, 1.3cqw); font-weight: 400; color: var(--nf);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    height: 0; margin-top: 0; opacity: 0; transform: translateY(-.2em);
+    transition: opacity .2s, transform .24s, height .24s, margin .24s;
+  }
+  /* Selection is a pop, not a box (Phase 2af). The
+     word from the couch: "no highlight at all... make it
+     get bigger and pop throughout the ui including the
+     sub menus." The aqua outline square — the accent
+     :focus-visible box on menu rows and list rows, the
+     phone wall's ring, the season row's accent fill — is
+     retired everywhere; the one selection signal in the
+     whole UI is scale. The focused stop grows, in the
+     skin's own 240ms sine-out, on every surface: menu,
+     list, wall, action rows. Painted focus and DOM focus
+     move together in every driver, so the pop IS the
+     focus indicator, sized to read at couch distance;
+     and the Phase 2ah reveal still lands it on screen —
+     it reads the row's settled slot inside the pane,
+     which a transform never moves. */
+  .v51-row.focused { height: calc(var(--u) * 2); transform: scale(1.035); transform-origin: left center; }
+  /* The browser's own default ring is retired with the
+     author's: on every stop the keyboard can land on,
+     the pop — and only the pop — says focused. */
+  .home-menu a:focus-visible, .v51-row:focus-visible,
+  header nav a:focus-visible, .backlink a:focus-visible { outline: none; }
+  .v51-row.focused .r-title { color: var(--fo); font-weight: 700; font-size: max(18px, 2.4cqw); }
+  /* The focused row's underline (Phase 2ai): the skin's
+     focusedlayout draws its focus58 texture as a white
+     line under the focused title, fading out to the
+     right — the tour video shows it on every focused
+     row. GoFin's focused row already grows and bolds
+     (Phase 2af's pop); the line joins it as a background
+     rule under the title, so it never moves the layout:
+     full list width, fading at the right edge, sitting
+     between the title and its meta line, where the skin
+     puts it. */
+  .v51-row.focused .r-title {
+    padding-bottom: .14em;
+    background-image: linear-gradient(90deg, var(--fo), transparent 88%);
+    background-repeat: no-repeat; background-position: 0 100%;
+    background-size: 100% max(2px, .09cqw);
+  }
+  .v51-row.focused .r-sub { opacity: 1; transform: none; color: var(--nf); height: 1.35em; margin-top: .28em; }
+  body:not(.light) .v51-row.focused .r-sub { color: rgba(255, 255, 255, .85); }
+  .v51-row:hover .r-title { color: var(--fo); }
+  .badge {
+    display: inline-block; color: var(--selected); font-weight: 700;
+    font-size: .82em; margin-right: .5em; vertical-align: .1em;
+  }
+  /* Children rows wrap their title + sub in .r-text so the
+     phone composition (Phase 2n) can set the artwork thumb
+     beside the text; display: contents makes the wrapper
+     layout-invisible everywhere else, so the desktop row is
+     exactly the row it always was. */
+  .r-text { display: contents; }
+  /* Row artwork (Phase 2n): the list driver builds these
+     elements from a row's data-poster on phone-width loads
+     only, and the small-screen block below is the only place
+     they ever display — the desktop face never sees them. */
+  .row-art, .row-thumb { display: none; }
+  /* Season entries on a series page are that page's one way
+     forward — a control, not content — so they wear the Look
+     Preview's switcher-button treatment (Phase 2i): a visible
+     border and translucent fill at rest set them apart from
+     the readout around them. On focus they used to take the
+     switcher's active state (accent border, translucent
+     accent fill); Phase 2af retired that highlight like
+     every other — a focused season row now pops on the
+     shared scale, and its bold white title gains the
+     detail-action underline, nothing more. Values copied
+     from the preview's .switcher buttons; the radius
+     follows this UI's control radius (.28rem). */
+  .v51-row.season-row {
+    border: 1px solid var(--line); background: rgba(255, 255, 255, .05);
+    border-radius: .28rem; padding-left: 1em; padding-right: 1em; margin-bottom: .45em;
+    transition: height 240ms var(--ease), transform 240ms var(--ease);
+  }
+  body.light .v51-row.season-row { background: rgba(255, 255, 255, .5); }
+  .v51-row.season-row .r-title { color: var(--fo); }
+  .v51-row.season-row.focused .r-title {
+    text-decoration: underline; text-decoration-thickness: .09em; text-underline-offset: .24em;
+  }
+  .v51-hint { color: var(--nf-soft); font-weight: 300; font-size: max(10px, 1.2cqw); margin-top: .6rem; }
+
+  /* ---------- home: the library menu (Phase 2g) ----------
+     The preview's Home composition in page flow: a vertical
+     text menu at the left (Font50-light scale rows; the focused
+     row goes bold full-white with an underline bar extending
+     right from the text) and a poster strip at the right —
+     decoration, never a browse surface. */
+  .home-cols { display: flex; gap: 5.5%; align-items: flex-start; margin-top: clamp(1.5rem, 7vh, 4.5rem); }
+  .home-menu { flex: 0 0 26%; min-width: 11rem; }
+  .home-menu ul { list-style: none; margin: 0; padding: 0; }
+  .home-menu a {
+    display: flex; align-items: center; height: 2.02em;
+    font-size: max(14px, 2.6cqw); font-weight: 300; color: var(--nf);
+    text-decoration: none; white-space: nowrap; transform-origin: left center;
+    transition: color .18s, transform 240ms var(--ease);
+  }
+  /* The main menu's selection was always meant to get
+     bigger and pop (Phase 2af) — the pop now carries it,
+     here as everywhere: no box around Shows, Movies and
+     the rest, the row itself grows. */
+  .home-menu a.focused { color: var(--fo); font-weight: 700; transform: scale(1.1); }
+  .home-menu a.focused::after {
+    content: ""; display: block; height: .09em; background: var(--fo);
+    margin-left: .5em; flex: 1; min-width: 1.2em; opacity: .9;
+  }
+  .home-menu a:hover { color: var(--fo); transform: scale(1.1); }
+  .home-side { flex: 1 1 auto; min-width: 0; padding-top: .9em; }
+  .home-side .side-label {
+    font-size: max(10px, 1.3cqw); color: var(--nf); font-weight: 400;
+    letter-spacing: .06em; margin-bottom: .9em;
+  }
+  .home-posters { display: flex; gap: 3.2%; }
+  .home-tile { width: 31%; max-width: 300px; }
+  .home-poster {
+    position: relative; aspect-ratio: 2 / 3; border-radius: .28rem; overflow: hidden;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .45); background: var(--deep-2);
+  }
+  .home-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .home-tile .cap {
+    margin-top: .55em; font-size: max(10px, 1.25cqw); font-weight: 300; color: var(--nf);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .home-tile:first-child .cap { color: var(--fo); }
+  /* Focus-driven preview (Phase 2j): every library's preview
+     set renders server-side; the menu driver shows the focused
+     row's set and hides the rest. The Settings row previews a
+     plainly Settings-shaped panel, and an empty library says so. */
+  .home-preview[hidden] { display: none; }
+  .home-empty-note { color: var(--nf); font-weight: 300; font-size: max(12px, 1.3cqw); padding-top: .4em; }
+  .home-settings-panel { padding-top: .4em; }
+  .home-settings-panel .brand {
+    color: var(--fo); display: inline-flex; align-items: center; gap: .6rem;
+    font-size: 1.65rem; font-weight: 300; letter-spacing: .16em; line-height: 1;
+  }
+  .home-settings-panel .brand .word b { font-weight: 700; }
+  .home-settings-panel .brand svg.logo { height: 38px; width: 50px; flex: none; color: var(--fo); }
+  .home-settings-panel p { margin: .9em 0 0; color: var(--nf); font-weight: 300; font-size: max(12px, 1.3cqw); }
+  @media (prefers-reduced-motion: reduce) {
+    .home-menu a { transition: none; }
+  }
+
+  /* Back link above a library page's list. */
+  .backlink { font-weight: 300; font-size: max(12px, 1.3cqw); margin: 0 0 1rem; }
+  .backlink a { color: var(--nf); text-decoration: none; transition: color .18s; }
+  .backlink a:hover, .backlink a:focus-visible { color: var(--fo); }
+  /* The painted focus on a backlink (Phase 2ai): the
+     series page's back line is its action bar — Back
+     lands there — so it takes the quiet bright-and-bold
+     the action stops take, no box (Phase 2af). */
+  .backlink a.focused { color: var(--fo); font-weight: 700; }
+
+  /* ---------- detail (item page) ---------- */
+  .detail-cols { display: flex; gap: 5.5%; align-items: flex-start; }
+  .detail-main { flex: 1 1 auto; min-width: 0; padding-top: .4rem; }
+  .detail-main h1 {
+    margin: 0; font-size: max(22px, 3.54cqw); font-weight: 700; line-height: 1.08; letter-spacing: .005em;
+  }
+  .detail-meta {
+    margin-top: .7em; font-size: max(12px, 1.3cqw); font-weight: 400;
+    color: var(--fo); display: flex; gap: 1.1em; flex-wrap: wrap;
+  }
+  .detail-meta .dim { color: var(--nf); }
+  .detail-plot {
+    margin: 1.1em 0 0; font-size: max(13px, 1.2cqw); line-height: 1.3; font-weight: 300;
+    color: var(--nf); max-width: 34em;
+  }
+  body:not(.light) .detail-plot { color: rgba(255, 255, 255, .82); }
+  .detail-actions { margin-top: 1.6em; display: flex; gap: 2.2em; flex-wrap: wrap; align-items: center; }
+  .detail-actions a, .detail-actions button {
+    appearance: none; background: none; border: none; cursor: pointer; text-decoration: none;
+    color: var(--nf); font: inherit; font-size: max(13px, 1.55cqw); font-weight: 300;
+    padding: .35em .1em; position: relative; display: inline-block;
+    transition: color .18s, transform 240ms var(--ease);
+  }
+  .detail-actions a:hover, .detail-actions button:hover,
+  .detail-actions a:focus-visible, .detail-actions button:focus-visible,
+  .detail-actions a.focused, .detail-actions button.focused { color: var(--fo); font-weight: 700; outline: none; transform: scale(1.12); }
+  .detail-actions a:hover::after, .detail-actions button:hover::after,
+  .detail-actions a:focus-visible::after, .detail-actions button:focus-visible::after,
+  .detail-actions a.focused::after, .detail-actions button.focused::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -.18em; height: .14em; background: var(--fo);
+  }
+  /* The left pane's tech lines (Phase 2aj): the OSMC
+     frames' specs block under the title — codec •
+     resolution • aspect, the audio line, the runtime —
+     quiet small lines, one fact per line, present only
+     where the probe recorded them. */
+  .rail-specs { margin-top: .9em; display: flex; flex-direction: column; align-items: center; gap: .32em; font-size: max(10.5px, 1.15cqw); font-weight: 400; color: var(--nf); letter-spacing: .02em; }
+  /* Icon controls (Phase 2aj): the detail row's buttons
+     carry glyphs, not words — the triangle is universal
+     and saves the space. The glyph takes the button's
+     colour; a lit thumb (the recorded Likes) fills and
+     stays bright like a focused stop. */
+  .detail-actions .icon-btn svg { width: 1.5em; height: 1.5em; display: block; fill: currentColor; }
+  .detail-actions .icon-btn.on { color: var(--fo); }
+  /* The subtitle menu (Phase 2aj): a quiet panel under
+     the controls listing the file's own tracks; the
+     chosen one wears the bold treatment, a bitmap track
+     sits disabled with its reason in its title. */
+  .sub-menu { margin-top: 1em; display: flex; flex-direction: column; align-items: flex-start; gap: .15em; }
+  .sub-menu[hidden] { display: none; }
+  .sub-opt {
+    appearance: none; background: none; border: none; cursor: pointer; text-align: left;
+    color: var(--nf); font: inherit; font-size: max(12.5px, 1.35cqw); font-weight: 300;
+    padding: .3em .1em; transition: color .18s, transform 240ms var(--ease);
+  }
+  .sub-opt:hover, .sub-opt:focus-visible { color: var(--fo); outline: none; }
+  .sub-opt.on { color: var(--fo); font-weight: 700; }
+  .sub-opt:disabled { opacity: .45; cursor: default; }
+  .sub-opt:disabled:hover { color: var(--nf); }
+  /* The cast band (Phase 2aq, queued as 2ap): names and
+     pictures only — but as a paged window, not a strip.
+     The spec: "top 5 with an arrow to go to next 5...
+     large rectangles more than circles... dont have
+     the cast cluttering the page. standardize the
+     size." So: large portrait rectangles (2:3, the
+     profile pictures' own shape) at ONE standardized
+     size — a picture, or the initial centred in the
+     same rectangle — the name and role under each in
+     fixed-height lines, so every card stands exactly
+     as tall as every other and the band is one fixed
+     height whatever page it shows. The arrows at the
+     band's ends page the window; an arrow with nowhere
+     to go keeps its slot, invisible, so the band's
+     geometry never moves either. Nothing here is a
+     link; nobody clicks a face for more info. */
+  .cast-head { margin: 2.6rem 0 .8rem; font-size: max(12px, 1.55cqw); font-weight: 300; color: var(--nf); letter-spacing: .05em; }
+  .cast-head b { color: var(--fo); font-weight: 600; }
+  .cast-band { display: flex; align-items: center; gap: .8em; }
+  .cast-row { display: flex; gap: 1.2em; flex: 1 1 auto; min-width: 0; }
+  .cast-person { flex: 0 0 auto; width: 6.6em; text-align: center; }
+  .cast-person[hidden] { display: none; }
+  .cast-face {
+    width: 6.6em; aspect-ratio: 2 / 3; border-radius: .28rem; object-fit: cover; display: block;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .35);
+  }
+  .cast-initial {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--deep-2); color: var(--fo); font-size: 2.4em; font-weight: 300;
+  }
+  .cast-name { display: block; margin-top: .55em; height: 2.4em; overflow: hidden; font-size: max(11.5px, 1.2cqw); font-weight: 600; color: var(--fo); line-height: 1.2; }
+  .cast-role { display: block; margin-top: .15em; height: 1.2em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: max(10.5px, 1.05cqw); font-weight: 300; color: var(--nf); line-height: 1.2; }
+  .cast-nav {
+    appearance: none; background: none; border: none; cursor: pointer; flex: 0 0 auto;
+    width: 2.4em; height: 3.2em; padding: 0; color: var(--nf);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: color .18s, transform 240ms var(--ease), opacity .18s;
+  }
+  .cast-nav svg { width: 1.7em; height: 1.7em; display: block; }
+  .cast-nav:hover { color: var(--fo); }
+  .cast-nav:focus-visible { color: var(--fo); transform: scale(1.15); outline: none; }
+  .cast-nav.off { opacity: 0; pointer-events: none; }
+  .crumb { color: var(--nf); font-weight: 300; font-size: max(11px, 1.3cqw); letter-spacing: .05em; margin-bottom: .9em; }
+  video { width: 100%; max-height: 70vh; background: #000; border-radius: .28rem; margin: 1.4rem 0 .4rem; box-shadow: 0 14px 34px rgba(0, 0, 0, .45); }
+  .children-head { margin: 3rem 0 .4rem; font-size: max(12px, 1.55cqw); font-weight: 300; color: var(--nf); letter-spacing: .05em; }
+  .children-head b { color: var(--fo); font-weight: 600; }
+
+  /* ---------- season page: the episode list is the page ----------
+     A season used to render the full detail composition — the
+     big poster rail beside a near-empty meta column — with the
+     episodes pushed below it: a dead hop between the series
+     page and its episodes (Phase 2i). The season page is now
+     the episode list under a compact header: the season
+     poster's thumb, the name, the series and the count, and
+     the way back. */
+  .season-head { display: flex; gap: 1.4rem; align-items: flex-start; }
+  .season-thumb {
+    flex: 0 0 92px; aspect-ratio: 2 / 3; border-radius: .28rem; overflow: hidden;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .45); background: var(--deep-2);
+  }
+  .season-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .season-head-main { flex: 1 1 auto; min-width: 0; padding-top: .2rem; }
+  .season-head-main h1 { margin: 0; font-size: max(22px, 3.54cqw); font-weight: 700; line-height: 1.08; }
+  .season-head + .children-head { margin-top: 1.8rem; }
+
+  /* Empty states. */
+  .empty {
+    border: 1.5px dashed var(--line); border-radius: .28rem; color: var(--nf);
+    text-align: center; padding: 2rem 1rem; margin: 1rem 0; font-weight: 300;
+  }
+
+  /* Flash notices (settings). */
+  .notice { border-radius: .28rem; padding: .7rem 1rem; margin: 0 0 1.2rem; border: 1px solid var(--line); font-weight: 300; }
+  .notice.ok { background: rgba(0, 156, 199, .18); border-color: var(--blue); }
+  .notice.error { background: rgba(214, 69, 69, .14); border-color: #d64545; }
+
+  /* ---------- settings: side panel + quiet rows ---------- */
+  .set-cols { display: flex; gap: 5.5%; align-items: flex-start; }
+  .set-side { flex: 0 0 26%; position: sticky; top: 1.2rem; }
+  .set-side h1 { margin: .1em 0 .5em; font-size: max(20px, 2.4cqw); font-weight: 700; }
+  .set-side p { margin: 0; font-size: max(12px, 1.25cqw); line-height: 1.35; font-weight: 300; color: var(--nf); max-width: 22em; }
+  .set-body { flex: 1 1 auto; min-width: 0; }
+  .set-group { margin: 0 0 2.2rem; }
+  .set-group > h2 {
+    margin: 0 0 .4rem; font-size: max(11px, 1.3cqw); font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--nf);
+  }
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 1.2em;
+    min-height: var(--u); padding: .45em 0 .45em .6em;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+  }
+  body.light .set-row { border-bottom-color: rgba(16, 34, 47, .08); }
+  .set-row .s-name { font-size: max(14px, 1.6cqw); font-weight: 300; color: var(--nf); transition: color .15s; }
+  .set-row .s-name label { cursor: pointer; }
+  .set-row .s-hint { display: block; font-size: .78em; color: var(--nf-soft); margin-top: .25em; max-width: 30em; }
+  .set-row:focus-within .s-name, .set-row:hover .s-name { color: var(--fo); font-weight: 600; }
+  .set-row .s-val { flex: 0 1 55%; display: flex; justify-content: flex-end; }
+  .set-row input[type=text], .set-row select {
+    width: 100%; max-width: 420px; padding: .45rem .6rem; border-radius: .28rem;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, .05); color: var(--fo);
+    font: inherit; font-weight: 300; font-variant-numeric: tabular-nums;
+  }
+  body.light .set-row input[type=text], body.light .set-row select { background: rgba(255, 255, 255, .55); }
+  .set-row input[type=text]:focus, .set-row select:focus { border-color: var(--fo); outline: none; }
+  .set-row select option { color: #10222f; }
+  /* Checkbox as the skin's switch. */
+  .switch { position: relative; display: inline-block; width: 2.6em; height: 1.35em; flex: none; cursor: pointer; transition: transform 240ms var(--ease); }
+  .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .switch .track {
+    position: absolute; inset: 0; border-radius: 99px; background: rgba(255, 255, 255, .22); transition: background .2s;
+  }
+  body.light .switch .track { background: rgba(16, 34, 47, .25); }
+  .switch .track::after {
+    content: ""; position: absolute; top: .17em; left: .17em; width: 1.01em; height: 1.01em;
+    border-radius: 50%; background: #fff; transition: left .2s;
+  }
+  .switch input:checked + .track { background: var(--blue); }
+  .switch input:checked + .track::after { left: 1.42em; }
+  /* A focused switch pops like every other stop (Phase
+     2af); the row's :focus-within light fires beside it. */
+  .switch:focus-within { transform: scale(1.15); }
+  /* Library editor rows. */
+  .librow { padding: .7em 0 .7em .6em; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+  body.light .librow { border-bottom-color: rgba(16, 34, 47, .08); }
+  .librow .fields { display: flex; gap: .6rem; align-items: end; flex-wrap: wrap; }
+  .librow .f { flex: 1 1 140px; }
+  .librow .f.path { flex: 2 1 220px; }
+  .librow label { display: block; font-size: .82rem; font-weight: 300; color: var(--nf); margin-bottom: .25rem; }
+  .librow input[type=text], .librow select {
+    width: 100%; padding: .45rem .6rem; border-radius: .28rem; border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .05); color: var(--fo); font: inherit; font-weight: 300;
+  }
+  body.light .librow input[type=text], body.light .librow select { background: rgba(255, 255, 255, .55); }
+  .librow input[type=text]:focus, .librow select:focus { border-color: var(--fo); outline: none; }
+  .librow select option { color: #10222f; }
+  .librow .remove { display: flex; gap: .35rem; align-items: center; font-size: .9rem; font-weight: 300; color: var(--nf); padding-bottom: .55rem; }
+  .set-actions { display: flex; gap: 2.2em; flex-wrap: wrap; margin-top: 1.4rem; }
+  .set-actions button {
+    appearance: none; background: none; border: none; cursor: pointer;
+    color: var(--nf); font: inherit; font-size: max(13px, 1.55cqw); font-weight: 300;
+    padding: .35em .1em; position: relative; transition: color .18s, transform 240ms var(--ease);
+  }
+  .set-actions button:hover, .set-actions button:focus-visible { color: var(--fo); font-weight: 700; outline: none; transform: scale(1.12); }
+  .set-actions button:hover::after, .set-actions button:focus-visible::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -.18em; height: .14em; background: var(--fo);
+  }
+  .note { color: var(--nf); font-size: .95rem; font-weight: 300; }
+
+  /* ---------- small screens: the phone face (Phase 2n) ----------
+     Below this seam the UI is composed for the phone, not
+     squeezed from the TV stage: library browse and search
+     read as a two-up poster wall, children lists carry their
+     artwork as thumbnails, item pages lead with a big poster,
+     and the home menu's posters sit two-up under it. The cqw
+     type floors collapse to their px minimums down here, so
+     the text that matters gets explicit phone sizes, and
+     every control gets a real touch target. Nothing in this
+     block reaches the desktop face. */
+  @media (max-width: 760px) {
+    .wrap { padding: 0 1rem 3rem; }
+    .rail { display: none; }
+    .v51-window { height: auto; max-height: none; overflow: visible; padding-right: 0; -webkit-mask-image: none; mask-image: none; }
+    .v51-row { height: auto; min-height: var(--u); padding: .35em 0 .35em .6em; }
+    .v51-row .r-title { font-size: 1rem; }
+    .v51-row .r-sub { height: auto; opacity: 1; transform: none; margin-top: .2em; white-space: normal; font-size: .83rem; }
+    .v51-row.focused { height: auto; }
+    .v51-row.focused .r-sub { height: auto; }
+    .v51-head { font-size: .82rem; }
+    .v51-hint { font-size: .72rem; }
+    .home-menu a, .v51-row, .detail-actions a, .detail-actions button, .set-actions button { touch-action: manipulation; }
+
+    /* Home: a full-width menu with real tap targets, and the
+       focused library's posters two-up beneath it — the first
+       two of its preview set carry the screen. */
+    .home-cols { flex-direction: column; gap: 2.2rem; margin-top: 1rem; }
+    .home-menu { flex: none; width: 100%; min-width: 0; }
+    .home-menu a { height: auto; min-height: 2.75rem; font-size: 1.12rem; overflow: hidden; }
+    .home-side { padding-top: 0; }
+    .home-side .side-label { font-size: .78rem; }
+    .home-tile { width: 47.5%; max-width: 230px; }
+    .home-tile:nth-child(n+3) { display: none; }
+    .home-tile .cap { font-size: .82rem; }
+    .home-empty-note { font-size: .92rem; }
+
+    /* The poster wall: browse and search rows become tiles —
+       the row's artwork (built by the driver from data-poster)
+       in the skin's 405x600 frame, title and sub beneath. The
+       focused tile pops on the shared scale instead of the
+       swell (Phase 2af — the ring it used to take is retired
+       with every other highlight). */
+    .v51-wall .v51-window { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem .9rem; }
+    .v51-wall .v51-row { min-height: 0; padding: 0; }
+    .v51-wall .v51-row .r-title { font-size: .98rem; }
+    .v51-wall .v51-row .r-sub { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .v51-wall .v51-row.focused { transform: scale(1.05); border-radius: .28rem; }
+    .v51-wall .v51-row.focused .r-title { font-size: .98rem; }
+    .row-art {
+      display: block; position: relative; aspect-ratio: 2 / 3; border-radius: .28rem;
+      overflow: hidden; background: var(--deep-2); box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
+      margin-bottom: .55em;
+    }
+    .row-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .row-art .rail-ph .ph-title { font-size: 1.02rem; }
+    .row-art .rail-ph .ph-year { font-size: .78rem; }
+
+    /* Children lists (seasons, episodes) stay calm rows, but
+       each row leads with its artwork as a square thumbnail —
+       episode stills and season posters alike — with the
+       title and sub stacked beside it. Season rows keep
+       their button treatment around the same composition. */
+    .v51-children .v51-row { flex-direction: row; align-items: center; gap: .85em; }
+    .v51-children .r-text { display: flex; flex-direction: column; justify-content: center; flex: 1 1 auto; min-width: 0; }
+    .row-thumb {
+      display: block; flex: 0 0 60px; width: 60px; height: 60px; border-radius: .28rem;
+      overflow: hidden; background: linear-gradient(168deg, var(--deep-3), var(--deep-1));
+    }
+    .row-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Detail: the poster leads, big, above the readout; the
+       actions are full touch targets. */
+    .set-cols, .detail-cols { flex-direction: column; }
+    .season-thumb { flex-basis: 84px; }
+    .set-side { position: static; margin-bottom: 1.6rem; }
+    .detail-main { padding-top: 0; }
+    /* The detail rail must sit IN FLOW here (Phase 2q). The
+       base .rail rule is position: sticky — the desktop list
+       affordance, where the poster holds while the list
+       glides beside it. In this stacked column there is no
+       beside: a stuck poster stays pinned at the top while
+       .detail-main scrolls, so the title, meta and overview
+       (non-positioned) slide UNDER the still and the actions
+       (position: relative) paint OVER it — the episode page
+       overlap from the screenshot ("the text scrolls under
+       the episode preview"). Static puts the still back in
+       the stack: poster, then title/meta/overview/actions,
+       each clear of the next. Desktop keeps its sticky rail —
+       this rule lives only inside the seam. */
+    .rail.detail-rail { display: block; position: static; flex: none; width: 62%; max-width: 250px; margin-bottom: 1.4rem; }
+    .rail-under { font-size: .82rem; }
+    .crumb { font-size: .8rem; }
+    .detail-meta { font-size: .86rem; }
+    .detail-plot { font-size: .98rem; line-height: 1.45; }
+    .children-head { font-size: .85rem; }
+    .detail-actions a, .detail-actions button { min-height: 2.75rem; display: inline-flex; align-items: center; font-size: 1rem; }
+    /* The Phase 2aj pieces at phone sizes: the specs
+       lines and cast names take the rail's phone size,
+       and the subtitle options get real touch height.
+       The cast band keeps its one standard card size
+       (Phase 2aq): the window shows what fits and the
+       rest of the page's five are a swipe along the
+       row — the arrow still pages by five. */
+    .rail-specs { font-size: .8rem; }
+    .cast-row { overflow-x: auto; scrollbar-width: none; }
+    .cast-row::-webkit-scrollbar { display: none; }
+    .cast-name { font-size: .8rem; }
+    .cast-role { font-size: .72rem; }
+    .sub-opt { min-height: 2.4rem; display: inline-flex; align-items: center; font-size: .95rem; }
+    .backlink { font-size: .95rem; }
+    .backlink a { display: inline-block; padding: .5em .5em .5em 0; }
+
+    /* Settings: the switch grows to a touchable size (knob
+       travel recomputed for the bigger track), the action
+       buttons become full targets, and the library editor's
+       Remove label gets a real height. */
+    .switch { width: 3.2em; height: 1.7em; }
+    .switch .track::after { width: 1.36em; height: 1.36em; }
+    .switch input:checked + .track::after { left: 1.67em; }
+    .set-actions button { min-height: 2.75rem; display: inline-flex; align-items: center; font-size: 1rem; }
+    .set-row .s-hint { font-size: .85em; }
+    .librow .remove { min-height: 2.25rem; }
+
+    header form.search { order: 3; width: 100%; }
+    header form.search input[type=search] { width: 100%; }
+
+    /* The series page's pane on the phone (Phase 2ai):
+       the wide face's panel re-shows in flow, stacked
+       above the list — the Phase 2q pattern the detail
+       rail set — so the phone page still leads with the
+       level's label and art while the columns stack and
+       the list takes the full width beneath it. The
+       library and search faces keep their wall (their
+       pane stays hidden; the head line above names them,
+       as it always has on the phone). */
+    .v51-children .v51-cols { flex-direction: column; }
+    .rail.series-pane { display: block; position: static; flex: none; width: 62%; max-width: 250px; margin-bottom: 1.4rem; transition: width 240ms var(--ease), max-width 240ms var(--ease); }
+    /* The phone's stacked pane takes the same episodes
+       breath (Phase 2ak): full width for the wide frame,
+       the 16:9 shape itself from the shared rule above. */
+    .v51.at-episodes .rail.series-pane { width: 100%; max-width: 390px; }
+    .v51-foot, .v51-count { font-size: .82rem; }
+  }
+  /* On the wide face the section's name rides inside the
+     pane (Phase 2ai), so the head line above the list
+     stands down; below the phone seam it stays as the
+     phone face's title. */
+  @media (min-width: 761px) {
+    .v51-head { display: none; }
+  }
+  /* Touch focus (Phase 2o) used to suppress the accent
+     outline box on touch devices only, behind a
+     (hover: none) gate — the box read as a glitch on the
+     phone ("just the light blue around the text") while
+     the desktop kept it for keyboard driving. Phase 2af
+     retired the box on every device, so the gate has
+     nothing left to suppress and is gone: touch focus
+     rides the same pop as every other focus, and his
+     rule stands as it was — focus always visible, no
+     mouse-only states — carried now by the scale. */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .v51-row, .v51-row .r-sub, .rail-layer,
+    .rail.pane, .rail-poster,
+    .detail-actions a, .detail-actions button,
+    .cast-nav,
+    .set-actions button, .switch { transition: none; }
+  }
+</style>
+{{end}}
+
+{{define "scripts"}}
+<script>
+(function () {
+  "use strict";
+
+  /* Clock, OSMC-style, top right. */
+  function tickClock() {
+    var els = document.querySelectorAll("[data-clock]");
+    if (!els.length) return;
+    var s = new Date().toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" });
+    els.forEach(function (c) { c.textContent = s; });
+  }
+  tickClock();
+  setInterval(tickClock, 20000);
+
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var SINE_OUT = function (t) { return Math.sin(t * Math.PI / 2); };
+
+  /* The fin mark for driver-built placeholders (Phase 2z):
+     the same path the templates render from logo.svg, so a
+     placeholder the driver builds for the phone wall wears
+     the same fin as one the server renders. */
+  var FIN_SVG = '<svg class="logo" viewBox="0 0 64 48" aria-hidden="true"><path d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z" fill="currentColor"/></svg>';
+
+  /* Animate a list window's scrollTop over 240ms, sine-out —
+     the skin's scroll, which CSS smooth scrolling can't time. */
+  function glide(win, to) {
+    if (reduceMotion) { win.scrollTop = to; return; }
+    var from = win.scrollTop, delta = to - from;
+    if (!delta) return;
+    if (win._glide) cancelAnimationFrame(win._glide);
+    var t0 = null;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var t = Math.min((ts - t0) / 240, 1);
+      win.scrollTop = from + delta * SINE_OUT(t);
+      if (t < 1) win._glide = requestAnimationFrame(step);
+    }
+    win._glide = requestAnimationFrame(step);
+  }
+
+  /* The page glide (Phase 2ah): the same 240ms sine-out,
+     driven on the page's own scroll — the dramatic half of
+     the reveal below. The stylesheet's scroll-behavior:
+     smooth would ease every frame write a second time, so
+     it stands down while a glide runs and is restored when
+     the glide lands; a new step mid-glide cancels the old
+     frame and retargets from wherever the page has reached,
+     so rapid steps chain instead of fighting. Reduced
+     motion jumps, as everywhere. */
+  var pageFrame = 0;
+  var pagePrevBehavior = null;
+  function pageGlide(to) {
+    var de = document.documentElement;
+    var vh = window.innerHeight || (de && de.clientHeight) || 0;
+    var maxY = Math.max((de && de.scrollHeight ? de.scrollHeight : 0) - vh, 0);
+    to = Math.min(Math.max(to, 0), maxY);
+    var from = window.pageYOffset || (de && de.scrollTop) || 0;
+    if (reduceMotion) { window.scrollTo(0, to); return; }
+    var delta = to - from;
+    if (!delta) return;
+    if (pageFrame) cancelAnimationFrame(pageFrame);
+    if (pagePrevBehavior === null && de && de.style) {
+      pagePrevBehavior = de.style.scrollBehavior || "";
+      de.style.scrollBehavior = "auto";
+    }
+    var t0 = null;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var t = Math.min((ts - t0) / 240, 1);
+      window.scrollTo(0, from + delta * SINE_OUT(t));
+      if (t < 1) { pageFrame = requestAnimationFrame(step); return; }
+      pageFrame = 0;
+      if (de && de.style && pagePrevBehavior !== null) {
+        de.style.scrollBehavior = pagePrevBehavior;
+        pagePrevBehavior = null;
+      }
+    }
+    pageFrame = requestAnimationFrame(step);
+  }
+
+  /* Keyboard convergence (Phase 2k): a page can carry two
+     keyboard surfaces at once — a Viewtype 51 list (↑/↓ +
+     Enter) and, on item pages, the detail action row (←/→ +
+     Enter). keyZone names which surface owns Enter when the
+     keypress lands on the body, where no element's DOM focus
+     can arbitrate: the list claims it when its arrows move,
+     the actions claim it when their arrows move, and on a
+     playable item page the actions hold it from load (Play is
+     focused by default, the Space's detail treatment). When
+     the keypress target IS an element — a row, an action —
+     that element's own surface answers, whatever the zone.
+     actionRefreshers lets the list hand the actions' painted
+     focus back when the zone changes under them. */
+  var keyZone = "";
+  var actionRefreshers = [];
+  function refreshActions() {
+    actionRefreshers.forEach(function (fn) { fn(); });
+  }
+  /* The level-back hook (Phase 2ah): a multi-level list —
+     the series page's two-pane browser — registers how to
+     step back one level, episodes to seasons, and the
+     actions driver consults it before leaving the page:
+     Escape and the Back action first walk the pane back,
+     the way it is walked by hand. Null on every other page. */
+  var levelBack = null;
+  /* Keys typed into a form field pass through every driver
+     untouched — the header search above all. */
+  function inFormField(t) {
+    return !!(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+                    t.tagName === "SELECT" || t.isContentEditable));
+  }
+
+  /* One Viewtype 51 list: rows swell on focus, the window
+     scrolls to hold the focused row at the fifth slot
+     (focusposition 4), and the rail poster crossfades to the
+     focused item.
+     The keys live on the document, in the Phase 2h pattern:
+     scoped to the list block they never fired, because on
+     page load nothing inside the block holds DOM focus, so
+     the first arrow keypress targeted the body and died —
+     the list only woke after a click granted it focus. At
+     document level the first keypress works; Enter opens
+     the focused row's own href (native anchor activation
+     needs the DOM focus the page never granted), and the
+     form-field guard lets typing pass through. */
+  document.querySelectorAll("[data-v51]").forEach(function (block) {
+    /* Levels (Phase 2ah): a block carries one list level —
+       or, on a series page, several: the seasons window plus
+       one episodes window per season, all rendered
+       server-side (the Phase 2j pattern). win and rows
+       always name the ACTIVE level and swapLevel re-points
+       them; single-level blocks (library browse, search,
+       season and movie children) run the same code with one
+       level and never swap. */
+    var levels = [];
+    var paneWins = block.querySelectorAll("[data-pane-window]");
+    if (paneWins.length) {
+      Array.prototype.forEach.call(paneWins, function (w) {
+        levels.push({ win: w, rows: Array.prototype.slice.call(w.querySelectorAll(".v51-row")) });
+      });
+    } else {
+      var firstWin = block.querySelector(".v51-window");
+      if (!firstWin) return;
+      levels.push({ win: firstWin, rows: Array.prototype.slice.call(firstWin.querySelectorAll(".v51-row")) });
+    }
+    if (!levels[0].rows.length) return;
+    /* Free scrolls (wheel, drag) settle at-end by pixels — the
+       same rule apply() expresses in rows (Phase 2bz). */
+    levels.forEach(function (L) {
+      L.win.addEventListener("scroll", function () {
+        var w = L.win;
+        w.classList.toggle("at-end", w.scrollTop + w.clientHeight >= w.scrollHeight - 2);
+      });
+    });
+    var multi = levels.length > 1;
+    var level = 0;
+    var levelFocus = levels.map(function () { return 0; });
+    var win = levels[0].win;
+    var rows = levels[0].rows;
+    var railImg = block.querySelector("[data-rail-img]");
+    var railPh = block.querySelector("[data-rail-ph]");
+    var railPhTitle = block.querySelector("[data-rail-ph-title]");
+    var railPhYear = block.querySelector("[data-rail-ph-year]");
+    var railUnder = block.querySelector("[data-rail-under]");
+    /* The level chrome (Phase 2ai): on a multi-level
+       block — the series page — the pane's label and the
+       foot's count name the level the list is showing
+       (the series, then the season inside it), the way
+       the skin's window names its section, and they swap
+       with the level in setLevelChrome. The poster needs
+       no level hand: it is the rail's, driven by apply()
+       from the focused row like every library's — and at
+       the episodes level every row wears the season's
+       cover (Phase 2ad), so the poster holds that cover
+       for the whole walk. The static pane asked
+       for arrives through the art rule, inside the same
+       composition the library wears. Phase 2ar amends
+       the picture, not the frame: an episode row also
+       carries its own chapter capture in
+       data-pane-poster, and apply() prefers it for the
+       pane — so at the episodes level the wide frame
+       shows the focused episode's own still (the cover
+       its fallback when the episode has none), while
+       the row's own art and the pane's geometry stand
+       exactly as they were. */
+    var levelHead = block.querySelector("[data-level-head]");
+    var levelCount = block.querySelector("[data-level-count]");
+    /* The page's back line (Phase 2ay, from the settled
+       Look Preview): the preview's series screen names the
+       level in its backlink — the plain library line at the
+       seasons level, a bold "← Seasons" at the episodes
+       level, because there the line's own act is the step
+       back to the seasons (the levelBack the actions driver
+       already runs on its click). swapLevel below keeps the
+       words wearing the level; the seasons-level words are
+       the server's own, captured on first swap and restored
+       verbatim. Null on blocks whose page has no backlink. */
+    var backLink = null;
+    var backLinkHTML = null;
+    var focus = 0;
+    /* The focused row's settled offset inside the window —
+       where apply()'s glide lands it — which the reveal
+       below reads to place the row on screen. */
+    var slotTop = 0;
+
+    function unit() {
+      for (var i = 0; i < rows.length; i++) {
+        if (i !== focus) return rows[i].offsetHeight;
+      }
+      return (rows.length ? rows[0].offsetHeight / 2 : 0) || 72;
+    }
+    function apply(anim) {
+      rows.forEach(function (r, i) { r.classList.toggle("focused", i === focus); });
+      var row = rows[focus];
+      if (row && railImg && railPh) {
+        /* The pane's picture: a row that carries a
+           data-pane-poster (the series page's episode
+           rows — the focused episode's chapter capture,
+           Phase 2ar) speaks for the pane with it; every
+           other row in the house carries none, and the
+           pane reads data-poster exactly as before. The
+           swap rides this same focus path — the one that
+           moves the pop — so the picture follows focus
+           with no second driver. */
+        var src = row.getAttribute("data-poster") || "";
+        if (row.hasAttribute("data-pane-poster")) {
+          src = row.getAttribute("data-pane-poster") || "";
+        }
+        if (src) {
+          if (railImg.getAttribute("src") !== src) railImg.setAttribute("src", src);
+          railImg.parentElement.classList.add("show");
+          railPh.classList.remove("show");
+        } else {
+          railImg.parentElement.classList.remove("show");
+          railPh.classList.add("show");
+          if (railPhTitle) railPhTitle.textContent = row.getAttribute("data-name") || "";
+          /* The placeholder composes title + year, like the
+             Space's .poster (Phase 2m). The year rides at the
+             head of the row's data-sub in every v51 template;
+             an item without one leaves the line empty. */
+          if (railPhYear) {
+            var ym = (row.getAttribute("data-sub") || "").match(/(?:19|20)\d{2}/);
+            railPhYear.textContent = ym ? ym[0] : "";
+          }
+        }
+      }
+      /* Phase 2cr: under the poster rides the focused
+         row's badge row now (the audio logo, codec,
+         resolution, channels) — the row carries it rendered
+         in a hidden span, and the pane shows that row's
+         copy. The title text lives on the list side only. */
+      if (row && railUnder) {
+        var rb = row.querySelector(".row-badges");
+        railUnder.innerHTML = rb ? rb.innerHTML : "";
+      }
+      /* focusposition 4: hold the focused row at the fifth slot. */
+      var u = unit();
+      var total = rows.length + 1; /* the focused row counts double */
+      var maxOff = Math.max(total - 10, 0);
+      var off = Math.min(Math.max(focus - 4, 0), maxOff);
+      slotTop = (focus - off) * u;
+      var to = off * u;
+      if (anim) glide(win, to); else win.scrollTop = to;
+      win.classList.toggle("at-end", off >= maxOff);
+    }
+    function setFocus(i, anim) {
+      focus = Math.max(0, Math.min(rows.length - 1, i));
+      apply(anim);
+    }
+    function openRow() {
+      var href = rows[focus].getAttribute("href");
+      if (href) window.location.href = href;
+    }
+    /* The level chrome follows the level (Phase 2ai):
+       label and count come from the active window's own
+       data. The poster follows on its own — apply() drives
+       the rail from the level's newly focused row, as on a
+       library page. */
+    function setLevelChrome() {
+      if (levelHead) levelHead.textContent = win.getAttribute("data-head") || "";
+      if (levelCount) levelCount.textContent = win.getAttribute("data-count") || "";
+    }
+    /* Swap the list pane to another level (Phase 2ah):
+       remember where this level's focus stood, show the new
+       window, park the others, swap the level chrome and
+       the paint, and give the new level's row the DOM
+       focus. The page itself never moves — the frame stays
+       put. */
+    function swapLevel(i) {
+      levelFocus[level] = focus;
+      level = i;
+      win = levels[i].win;
+      rows = levels[i].rows;
+      focus = rows.length ? Math.min(levelFocus[i], rows.length - 1) : 0;
+      levels.forEach(function (L, j) { L.win.hidden = j !== i; });
+      /* The pane's width follows the level (Phase 2ak):
+         the block wears at-episodes exactly while an
+         episodes window is the active level, and the CSS
+         does the rest — the pane and its frame glide to
+         the wide 16:9 shape there, holding the season's
+         cover, and settle back at the seasons level. No
+         other level and no other page ever wears it:
+         single-level blocks never swap, and their windows
+         carry no data-level to match. */
+      block.classList.toggle("at-episodes", win.getAttribute("data-level") === "episodes");
+      keyZone = "list";
+      setLevelChrome();
+      /* The back line wears the level (Phase 2ay — see the
+         note at backLink's declaration). */
+      if (multi) {
+        if (!backLink) {
+          backLink = document.querySelector(".backlink a");
+          if (backLink) backLinkHTML = backLink.innerHTML;
+        }
+        if (backLink) {
+          backLink.innerHTML = win.getAttribute("data-level") === "episodes"
+            ? "<b>← Seasons</b>" : backLinkHTML;
+        }
+      }
+      apply(false);
+      if (rows[focus]) rows[focus].focus({ preventScroll: true });
+    }
+    /* Enter on a season swaps the pane to its episodes
+       (Phase 2ah) instead of navigating; the season page
+       URL stays the row's href for direct entry. Returns
+       true when the press was a swap. */
+    function enterLevel() {
+      if (!multi || level !== 0 || !rows[focus]) return false;
+      var sid = rows[focus].getAttribute("data-season");
+      if (!sid) return false;
+      for (var i = 1; i < levels.length; i++) {
+        if (levels[i].win.getAttribute("data-season") === sid) { swapLevel(i); return true; }
+      }
+      return false;
+    }
+    if (multi) {
+      levelBack = function () {
+        if (level === 0) return false;
+        swapLevel(0);
+        return true;
+      };
+    }
+    /* The reveal (Phase 2ah): OSMC's answer to the edge
+       reveal Phase 2ae shipped. In the skin every list is
+       a fixedlist — Viewtype51 holds focusposition 4 in a
+       ten-row window, the home menu focusposition 7 — so
+       the focused row never rides an edge: the list glides
+       under it, 240ms sine-out, and it settles 40% down
+       the window. GoFin's pane already glides exactly so;
+       what was missing is the same settle for the page the
+       pane lives on. After a step, if the focused row's
+       settled place falls outside the screen's comfort
+       band (clear of the top and bottom tenths), glide the
+       page until the row rests at the same 40% — a
+       visible, deliberate travel, never flush with an
+       edge. A row already comfortable leaves the page
+       exactly where it is, so short walks near the top
+       don't churn the page, and the pane's own glide is
+       the whole motion there. */
+    function revealPaneRow() {
+      if (!win || !win.getBoundingClientRect) return;
+      var vh = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+      if (!vh) return;
+      var rect = win.getBoundingClientRect();
+      var rowH = rows[focus] ? rows[focus].offsetHeight : 0;
+      var settledTop = rect.top + slotTop;
+      if (settledTop >= vh * 0.10 && settledTop + rowH <= vh * 0.90) return;
+      var y = window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0;
+      pageGlide(rect.top + y + slotTop - vh * 0.40);
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter") return;
+      var t = e.target;
+      if (inFormField(t)) return;
+      if (e.key === "Enter") {
+        /* An element outside this list (an action, a header
+           link) keeps its own Enter; a body keypress defers
+           to the action row when it owns the zone. */
+        if (t && t !== document.body && !block.contains(t)) return;
+        if (t === document.body && keyZone === "actions") return;
+        e.preventDefault();
+        if (!enterLevel() && rows[focus]) openRow();
+        return;
+      }
+      e.preventDefault();
+      keyZone = "list";
+      refreshActions();
+      setFocus(focus + (e.key === "ArrowDown" ? 1 : -1), true);
+      if (rows[focus]) rows[focus].focus({ preventScroll: true });
+      revealPaneRow();
+    });
+    /* Ignore hover events caused by the list gliding under a
+       stationary pointer: a real mouse move changes the
+       coordinates, a scroll-under-cursor does not. */
+    var px = -1, py = -1;
+    levels.forEach(function (L, li) {
+      L.rows.forEach(function (r, i) {
+        r.addEventListener("mouseenter", function (e) {
+          if (li !== level) return;
+          if (e.clientX === px && e.clientY === py) return;
+          px = e.clientX; py = e.clientY;
+          if (focus !== i) setFocus(i, true);
+        });
+        r.addEventListener("focus", function () { if (li === level && focus !== i) setFocus(i, true); });
+        if (multi && li === 0) {
+          r.addEventListener("click", function (e) {
+            /* The mouse's Enter: swap the pane to the
+               season's episodes instead of navigating. */
+            e.preventDefault();
+            if (focus !== i) setFocus(i, false);
+            enterLevel();
+          });
+        }
+      });
+    });
+    /* Phone artwork (Phase 2n): below the stylesheet's 760px
+       seam the wall lists (library browse, search) read as a
+       poster wall and the children lists carry thumbnails —
+       both need the row's poster as an element, and until now
+       it existed only as the data-poster attribute the rail
+       reads. On a phone-width load, build the art element
+       from that attribute: an image when the item has one,
+       the Space's title + year placeholder in the wall when
+       it doesn't, an empty gradient thumb in a children row.
+       Wider loads never build it, and the stylesheet only
+       ever displays it inside the breakpoint, so the desktop
+       face is untouched either way. */
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      var wall = block.classList.contains("v51-wall");
+      levels.forEach(function (L) {
+        L.rows.forEach(function (r) {
+          var src = (r.getAttribute("data-poster") || "").replace(/"/g, "%22");
+          var art;
+          if (wall) {
+            if (src) {
+              art = '<span class="row-art"><img src="' + src + '" alt="" loading="lazy"></span>';
+            } else {
+              var name = (r.getAttribute("data-name") || "")
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+              var ym = (r.getAttribute("data-sub") || "").match(/(?:19|20)\d{2}/);
+              art = '<span class="row-art"><span class="rail-ph">' + FIN_SVG + '<span class="ph-title">' + name +
+                '</span>' + (ym ? '<span class="ph-year">' + ym[0] + '</span>' : '') + '</span></span>';
+            }
+          } else {
+            art = '<span class="row-thumb">' +
+              (src ? '<img src="' + src + '" alt="" loading="lazy">' : '') + '</span>';
+          }
+          r.innerHTML = art + r.innerHTML;
+        });
+      });
+    }
+    if (multi) setLevelChrome();
+    apply(false);
+  });
+
+  /* The home library menu: arrows move focus among the rows,
+     hover mirrors it (same still-pointer guard as the lists),
+     and rows take .focused on DOM focus too, so Tab use works
+     the same way.
+     The key handler lives on the document, not the menu: on
+     page load no row holds DOM focus (apply() only paints the
+     .focused class), so a menu-scoped handler never sees a
+     keypress — the event target is the body and the keys die
+     there. That was the dead home keyboard. Document-level is
+     also the preview's shape, Enter branch included: Enter
+     opens the focused row's href itself, since native anchor
+     activation needs the DOM focus the page never granted.
+     Keys typed into a form field (the header search above
+     all) pass through untouched, and Enter on some other
+     link keeps its native meaning. */
+  document.querySelectorAll("[data-menu]").forEach(function (menu) {
+    var rows = Array.prototype.slice.call(menu.querySelectorAll("a"));
+    if (!rows.length) return;
+    /* Focus-driven preview (Phase 2j): each row names its
+       preview set with data-preview; apply() shows that set and
+       hides the others, so the side always previews the focused
+       library — by keyboard, hover or Tab alike, since all of
+       them move this one focus. */
+    var previewSets = Array.prototype.slice.call(document.querySelectorAll("[data-preview-set]"));
+    var focus = 0;
+    function apply() {
+      rows.forEach(function (r, i) { r.classList.toggle("focused", i === focus); });
+      var key = rows[focus].getAttribute("data-preview");
+      previewSets.forEach(function (s) { s.hidden = s.getAttribute("data-preview-set") !== key; });
+    }
+    function setFocus(i) {
+      focus = Math.max(0, Math.min(rows.length - 1, i));
+      apply();
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter") return;
+      var t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+                t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (e.key === "Enter") {
+        if (t && t !== document.body && !menu.contains(t)) return;
+        e.preventDefault();
+        var href = rows[focus].getAttribute("href");
+        if (href) window.location.href = href;
+        return;
+      }
+      e.preventDefault();
+      setFocus(focus + (e.key === "ArrowDown" ? 1 : -1));
+      rows[focus].focus({ preventScroll: true });
+    });
+    var px = -1, py = -1;
+    rows.forEach(function (r, i) {
+      r.addEventListener("mouseenter", function (e) {
+        if (e.clientX === px && e.clientY === py) return;
+        px = e.clientX; py = e.clientY;
+        if (focus !== i) setFocus(i);
+      });
+      r.addEventListener("focus", function () { if (focus !== i) setFocus(i); });
+    });
+    /* One click opens (Phase 2ay, from the settled Look
+       Preview): a click on a menu row opens it, same as
+       Enter — on every pointer, touch included. Phase 2n's
+       touch model intercepted the first tap on an unfocused
+       row and spent it on focus alone, so a tap was two
+       presses where a click and Enter were one; the settled
+       preview knows no two-press row ("a click on a menu
+       row, a poster or a list row opens it, same as
+       Enter"), so the interception is gone: the row's own
+       anchor activation — the same navigation Enter drives
+       above — is the whole click behaviour, and focus still
+       follows by hover, Tab and arrows exactly as before. */
+    apply();
+  });
+
+  /* Item-page actions (Phase 2k): the Space's detail-screen
+     treatment for the Play / Back row. The driver is
+     document-level like the others, with the same form-field
+     guard. On a playable page Play holds the keyboard focus
+     from load; ←/→ move across the row, painting the focused
+     action bold white with its underline bar (the .focused
+     treatment in the stylesheet); Enter activates the focused
+     action — Play through its own click handler, Back by its
+     href; Escape follows Back. On a page with no Play the row
+     still paints nothing until ←/→ (or hover, or Tab) claims
+     it, so a series page's list keeps the stage — but Back is
+     always one arrow, Enter or Escape away, never mouse-only.
+     A season page's lone Back action gets the same driver. */
+  document.querySelectorAll("[data-actions]").forEach(function (bar) {
+    var acts = Array.prototype.slice.call(bar.querySelectorAll("a, button"));
+    if (!acts.length) return;
+    var focus = 0;
+    var hasPlay = !!bar.querySelector("[data-play]");
+    var hasList = !!document.querySelector("[data-v51]");
+    if (hasPlay || !hasList) keyZone = "actions";
+    else if (!keyZone) keyZone = "list";
+    function apply() {
+      var on = keyZone === "actions";
+      acts.forEach(function (a, i) { a.classList.toggle("focused", on && i === focus); });
+    }
+    function setFocus(i) {
+      focus = Math.max(0, Math.min(acts.length - 1, i));
+      apply();
+    }
+    function activate(el) {
+      if (!el) return;
+      if (el.tagName === "A") {
+        var href = el.getAttribute("href");
+        if (href) window.location.href = href;
+      } else {
+        el.click();
+      }
+    }
+    function goBack() {
+      for (var i = acts.length - 1; i >= 0; i--) {
+        if (acts[i].tagName === "A") { activate(acts[i]); return; }
+      }
+    }
+    actionRefreshers.push(apply);
+    /* A mouse click on the Back link is the same Back
+       (Phase 2ah): at the episodes level it swaps the pane
+       back instead of leaving the page. */
+    acts.forEach(function (a) {
+      if (a.tagName !== "A") return;
+      a.addEventListener("click", function (e) {
+        if (levelBack && levelBack()) e.preventDefault();
+      });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        /* A pane level back outranks leaving the page
+           (Phase 2ah): at the episodes level, Escape first
+           swaps the pane back to the seasons. */
+        if (levelBack && levelBack()) return;
+        goBack();
+        return;
+      }
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Enter") return;
+      var t = e.target;
+      if (inFormField(t)) return;
+      if (e.key === "Enter") {
+        if (t && t !== document.body && !bar.contains(t)) return;
+        if (t === document.body && keyZone !== "actions") return;
+        e.preventDefault();
+        keyZone = "actions";
+        apply();
+        /* The Back action at the episodes level swaps the
+           pane back to the seasons first (Phase 2ah); only
+           at the top level does it leave the page. */
+        if (acts[focus] && acts[focus].tagName === "A" && levelBack && levelBack()) return;
+        activate(acts[focus]);
+        return;
+      }
+      e.preventDefault();
+      keyZone = "actions";
+      setFocus(focus + (e.key === "ArrowRight" ? 1 : -1));
+      acts[focus].focus({ preventScroll: true });
+      /* Same reveal as the list's (Phase 2ae): the action
+         row sits at the top of a page the user may have
+         scrolled or stepped far down; the focused action
+         comes into view with the step. */
+      if (acts[focus].scrollIntoView) {
+        acts[focus].scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+      }
+    });
+    var px = -1, py = -1;
+    acts.forEach(function (a, i) {
+      a.addEventListener("mouseenter", function (e) {
+        if (e.clientX === px && e.clientY === py) return;
+        px = e.clientX; py = e.clientY;
+        keyZone = "actions";
+        if (focus !== i) setFocus(i); else apply();
+      });
+      a.addEventListener("focus", function () {
+        keyZone = "actions";
+        if (focus !== i) setFocus(i); else apply();
+      });
+    });
+    apply();
+  });
+
+  /* Cast paging (Phase 2aq, queued as 2ap): the item
+     page's cast band shows five faces at a time; its
+     arrows page the window by five, in place — the band
+     never grows and the page never shifts. The cards
+     render server-side with the first five shown; the
+     driver owns the window from there: which five are
+     unhidden, and which arrow has somewhere to go. An
+     arrow with nowhere to go keeps its slot, invisible
+     and disabled, so the band's geometry is frozen at
+     every page. The arrows are plain buttons — Tab
+     walks to them like any control, Enter and Space
+     press them natively — and while one of them holds
+     focus, ←/→ step between the pair: those keys are
+     the band's own there, so the driver takes them in
+     the capture phase (the subtitle menu's precedent)
+     and the actions driver never sees them. Focus
+     follows the window: an arrow that goes off while
+     holding focus hands it to the arrow that remains,
+     so a keyboard walk never falls off the band. The
+     faces themselves stay inert — no links, no menus,
+     nothing to press.
+
+     Phase 2aw — the window is the face's own: on the
+     TV face the tiles take the full research size
+     (13cqw squares), and four of them, with their gaps
+     and the two arrows, are what the band beside the
+     detail rail holds — so a band that pages on a TV
+     pages by four. The class is the detector's own
+     verdict, read once here; the Settings override
+     re-resolves it only across a navigation, which is
+     also when this driver runs again. Every other face
+     keeps the window of five, and a band without
+     arrows (five cards or fewer, any face) never
+     reaches this code at all: it stands whole, exactly
+     as it rendered. */
+  document.querySelectorAll("[data-cast]").forEach(function (band) {
+    var cards = Array.prototype.slice.call(band.querySelectorAll("[data-cast-person]"));
+    var prev = band.querySelector("[data-cast-prev]");
+    var next = band.querySelector("[data-cast-next]");
+    var row = band.querySelector(".cast-row");
+    if (!prev || !next || cards.length <= 5) return;
+    var pageSize = document.documentElement.classList.contains("tv") ? 4 : 5;
+    var page = 0;
+    var pages = Math.ceil(cards.length / pageSize);
+    function paint() {
+      cards.forEach(function (c, i) { c.hidden = Math.floor(i / pageSize) !== page; });
+      if (row) row.scrollLeft = 0;
+      prev.disabled = page === 0;
+      prev.classList.toggle("off", page === 0);
+      next.disabled = page === pages - 1;
+      next.classList.toggle("off", page === pages - 1);
+      if (document.activeElement === prev && prev.disabled) next.focus({ preventScroll: true });
+      else if (document.activeElement === next && next.disabled) prev.focus({ preventScroll: true });
+    }
+    prev.addEventListener("click", function () { if (page > 0) { page--; paint(); } });
+    next.addEventListener("click", function () { if (page < pages - 1) { page++; paint(); } });
+    band.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (document.activeElement !== prev && document.activeElement !== next) return;
+      e.preventDefault();
+      e.stopPropagation();
+      (e.key === "ArrowRight" ? next : prev).focus({ preventScroll: true });
+    }, true);
+    paint();
+  });
+
+  /* Settings arrow stepping (Phase 2m): the Settings rows
+     light on :focus-within, but nothing moved between them —
+     a keyboard user Tabbed control by control with no arrow
+     flow. When DOM focus sits on a switch (a checkbox) or an
+     action button, ↑/↓ now step focus to the neighbouring
+     stepping control, clamping at the ends like the other
+     drivers. The stepping set is exactly the controls whose
+     arrows mean nothing natively — checkboxes and buttons.
+     Text inputs and selects are hands-off: their arrows keep
+     their native meaning (caret movement, option changes),
+     so the driver never intercepts a key that starts on one.
+     Enter and Space are never touched either — they keep
+     their native meaning on the focused control (toggling a
+     switch, pressing a button). Focus stays visible at every
+     step: a stepped-to switch or text/select control sits in
+     a .set-row, whose :focus-within light fires for every
+     control type the driver can land on, the switch pops
+     under :focus-within (Phase 2af), and the action buttons
+     wear their own :focus-visible treatment. The driver is
+     document-level in the house pattern and inert on every
+     page without a settings body. */
+  (function () {
+    var setBody = document.querySelectorAll(".set-body")[0];
+    if (!setBody) return;
+    var stepping = Array.prototype.slice.call(
+      setBody.querySelectorAll("input, button")
+    ).filter(function (el) {
+      return el.tagName === "BUTTON" ||
+        (el.tagName === "INPUT" && el.getAttribute("type") === "checkbox");
+    });
+    if (!stepping.length) return;
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      var t = e.target;
+      var onSteppingControl = !!t && (t.tagName === "BUTTON" ||
+        (t.tagName === "INPUT" && t.getAttribute("type") === "checkbox"));
+      if (!onSteppingControl) return;
+      var i = stepping.indexOf(t);
+      if (i < 0) return;
+      e.preventDefault();
+      var next = Math.max(0, Math.min(stepping.length - 1,
+        i + (e.key === "ArrowDown" ? 1 : -1)));
+      stepping[next].focus({ preventScroll: true });
+    });
+  })();
+})();
+</script>
+{{end}}
+
+{{define "tvhead"}}<style id="gofin-tv-styles">
+  /* ============================================================
+     Phase 2tv — TV scale: the wide-screen treatment.
+
+     Everything in this block is the TV face, and the TV
+     face is one class: html.tv, set by the detector script
+     below before the body parses, from the user agent's
+     device-class token (the list in tvmode.go, rendered
+     into the script — never a copy) or a vendor bridge,
+     subject to the per-browser override in Settings
+     (Auto / Always TV / Never TV, localStorage). NO width
+     or resolution breakpoint gates any of it: a 1080p
+     laptop and a 1080p TV browser are the same width, and
+     the phone and laptop faces are certified as they
+     stand — stock browsers send no TV token, so they
+     never wear this class, at any size. With the class
+     off, not one rule here applies (the single exception
+     is marked: the extra home tiles' parking rule, which
+     exists precisely to keep the wide faces pixel-for-
+     pixel while the TV shelf takes five).
+
+     The scale, from the platform record the phase's
+     research gathered: body text targets ≈32px at a
+     1080p viewport (the AV industry's ~3%-of-image-height
+     legibility standard; 28px is the hard floor — Fire
+     TV's published minimum, tvOS's 29pt default — and no
+     text below wears less), headings on the tvOS ramp
+     proportions, content held inside the ~5% safe frame
+     every platform mandates (the wrap's 6.25% side
+     padding already clears it; the header's top inset is
+     raised to it below). Sizes ride the root step, so
+     the whole face scales with viewport height instead
+     of a pile of fixed sizes.
+     ============================================================ */
+  html.tv { font-size: clamp(28px, 2.96vh, 44px); }
+  html.tv header { padding-top: 5vh; }
+
+  /* The home tiles past the third (Phase 2tv): the
+     preview sets carry five titles since this phase —
+     the TV shelf's five across — and the wide faces keep
+     their three by parking the extra pair. This rule is
+     the block's one un-gated line, and it exists to
+     leave those faces exactly as they were. */
+  .home-tile.tv-tile { display: none; }
+
+  /* ---------- home at TV scale ---------- */
+  /* The menu rail slims into the documented labelled-
+     sidebar band (~18–20% of width; collapsed icon rails
+     run ≈6%, but GoFin's rail is labelled text and the
+     labels stay) so the content band gets the width. */
+  html.tv .home-menu { flex-basis: 19%; }
+  html.tv .home-menu a { font-size: 1.25rem; }
+  /* The shelves stack: every library's preview set
+     stands as its own shelf, labelled, so the frame
+     fills — the one band over an empty bottom half was
+     the defect. (The menu driver still swaps the hidden
+     flags off focus; the stack simply declines to hide,
+     and focus keeps its pop on the menu itself.) */
+  html.tv .home-preview[hidden] { display: block; }
+  html.tv .home-preview { margin-bottom: 2.8rem; }
+  html.tv .home-posters { gap: 2%; }
+  /* Five across the band; the poster width stays in the
+     platform's own rung (≈13% of the screen — it was
+     never the problem; the count and the empty frame
+     were). */
+  html.tv .home-tile { width: 18%; }
+  html.tv .home-tile.tv-tile { display: block; }
+  html.tv .home-side .side-label { font-size: max(28px, .9rem); }
+  html.tv .home-tile .cap { font-size: max(28px, .88rem); }
+  html.tv .home-empty-note { font-size: 1rem; }
+  html.tv .home-settings-panel p { font-size: max(28px, .9rem); }
+
+  /* ---------- browse at TV scale: type only ----------
+     The two-pane composition and the Phase 2ak wide-pane
+     geometry are untouched — the list's words rise to
+     the TV floor, nothing else moves. */
+  html.tv .v51-row .r-title { font-size: 1.06rem; }
+  html.tv .v51-row.focused .r-title { font-size: 1.3rem; }
+  html.tv .v51-row .r-sub { font-size: max(28px, .88rem); }
+  html.tv .pane-label { font-size: max(28px, .9rem); }
+  html.tv .v51-head { font-size: max(28px, .9rem); }
+  html.tv .rail-under { font-size: max(28px, .9rem); }
+  html.tv .rail-specs { font-size: max(28px, .85rem); }
+  html.tv .rail-ph .ph-title { font-size: 1.25rem; }
+  html.tv .v51-hint { font-size: max(28px, .85rem); }
+  html.tv .v51-count { font-size: max(28px, .85rem); }
+  html.tv .backlink { font-size: max(28px, .9rem); }
+
+  /* ---------- detail at TV scale ---------- */
+  html.tv .crumb { font-size: max(28px, .9rem); }
+  html.tv .detail-main h1 { font-size: 2rem; }
+  html.tv .season-head-main h1 { font-size: 2rem; }
+  html.tv .season-thumb { flex-basis: 7rem; }
+  html.tv .detail-meta { font-size: max(28px, .9rem); }
+  html.tv .detail-plot { font-size: 1rem; line-height: 1.4; }
+  html.tv .detail-actions a, html.tv .detail-actions button { font-size: 1rem; }
+  html.tv .sub-opt { font-size: 1rem; }
+  html.tv .sub { font-size: max(28px, .9rem); }
+  html.tv .children-head { font-size: max(28px, .9rem); }
+
+  /* ---------- the cast band at TV scale ----------
+     Square. Google's TV design system prescribes the
+     1:1 card for cast and crew by name; the circle apps
+     (Apple, Plex) are native apps rounding the same
+     square geometry, and Jellyfin's community cast mod
+     is built on square tiles. So the band's cards go
+     1:1 — one standardized size, photo or initial, with
+     the same arrow paging, the band's fixed height kept
+     by the same fixed-height name and role lines. The
+     tile is sized to the band it lives in: Phase 2tv
+     shipped 11cqw, the largest square five of which,
+     with their gaps and the two arrows, still fit beside
+     the detail rail — the brief's 13%-of-screen rung
+     traded away for the count. Phase 2aw reverses that
+     trade on the owner's press: size wins. The tile
+     takes the full 13cqw rung (≈250px at a 1920 wrap),
+     and the window pays for it — when the band carries
+     arrows, the cast driver pages it four at a time on
+     this face (see the driver in the shared scripts).
+     A cast of five or fewer still stands whole: five
+     tiles and their gaps, with no arrows to house, fit
+     the band as they are. The detail rail is untouched. */
+  html.tv .cast-head { font-size: max(28px, .9rem); }
+  html.tv .cast-band { gap: 1cqw; }
+  html.tv .cast-row { gap: 1cqw; }
+  html.tv .cast-person { width: 13cqw; }
+  html.tv .cast-face { width: 13cqw; aspect-ratio: 1 / 1; }
+  html.tv .cast-name { font-size: 1rem; }
+  html.tv .cast-role { font-size: max(28px, .88rem); }
+  html.tv .cast-nav { width: 2em; height: 2.6em; }
+
+  /* ---------- header + settings at TV scale ---------- */
+  html.tv header .clock { font-size: max(28px, .9rem); }
+  html.tv header nav a { font-size: 1rem; }
+  html.tv header form.search input[type=search] { width: 15em; }
+  html.tv .set-side h1 { font-size: 1.4rem; }
+  html.tv .set-side p { font-size: max(28px, .9rem); }
+  html.tv .set-group > h2 { font-size: max(28px, .85rem); }
+  html.tv .set-row .s-name { font-size: 1rem; }
+  html.tv .set-row .s-hint { font-size: max(28px, .8em); }
+  html.tv .librow label { font-size: max(28px, .85rem); }
+  html.tv .librow .remove { font-size: max(28px, .9rem); }
+  html.tv .note { font-size: max(28px, .95rem); }
+  html.tv .notice { font-size: 1rem; }
+  html.tv .empty { font-size: 1rem; }
+</style>
+<script id="gofin-tv-script">
+(function () {
+  "use strict";
+
+  /* Phase 2bt — TV scale is this browser's stored
+     word, nothing else (WO 017). The Phase 2tv
+     detector guessed from the user agent and the
+     vendor bridges; the ruling: "auto detect
+     is crazy" — no more guessing off the browser's
+     name tag. The whole rule: localStorage
+     "gofin.tvmode" set to "always" (by the Settings
+     page's Display control) turns the TV scale on;
+     anything else — "never", a legacy "auto", or
+     nothing stored at all — is the regular face.
+     Runs in the head, before the body parses, so a
+     browser set to Always never paints the desk
+     scale first. */
+  var KEY = "gofin.tvmode";
+
+  function resolve() {
+    var stored = "";
+    try { stored = window.localStorage.getItem(KEY) || ""; } catch (e) {}
+    var active = stored === "always";
+    document.documentElement.classList.toggle("tv", active);
+    window.__gofinTV = { mode: active ? "always" : "never", active: active, reapply: resolve };
+  }
+
+  resolve();
+})();
+</script>{{end}}

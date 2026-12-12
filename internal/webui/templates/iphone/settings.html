@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Settings · {{.ServerName}}</title>
+<link rel="icon" type="image/png" href="{{.Favicon}}">
+{{template "iphone-webapp" .}}
+{{template "iphone-styles" .}}
+</head>
+<body>
+<div class="app">
+  {{template "iphone-brand" .}}
+
+  <div class="sectionhead">
+    <h2>Settings</h2>
+  </div>
+  <p class="note" style="margin:0 .1rem 1rem">Server, libraries and playback. Saved to a config file on the server — nothing to hand-edit. Changes take effect immediately, no restart needed, and library changes rescan when you save.</p>
+
+  {{if .Error}}<div class="notice error">{{.Error}}</div>{{end}}
+  {{if .Saved}}<div class="notice ok">Settings saved.</div>{{end}}
+  {{if .Rescanned}}<div class="notice ok">Libraries rescanned.</div>{{end}}
+
+  {{/* The form is the settings page's own — every field
+       name, both POST routes and the save semantics are
+       the shared ones (SettingsSaveHandler reads them);
+       only the chrome around it is this face's. The
+       Display group is not here: it steers the TV scale
+       of the OTHER face through that face's detector,
+       and this door's face is chosen by the door, so
+       the control would govern nothing here. */}}
+  <form class="settings" method="post" action="/web/settings">
+    <div class="set-group">
+      <h2>General</h2>
+      <div class="set-row">
+        <span class="s-name"><label for="server_name">Server name</label></span>
+        <span class="s-val"><input type="text" id="server_name" name="server_name" value="{{.Settings.ServerName}}"></span>
+      </div>
+      <div class="set-row">
+        <span class="s-name"><label for="user_name">User name</label><span class="s-hint">The one user TV and phone apps sign in as.</span></span>
+        <span class="s-val"><input type="text" id="user_name" name="user_name" value="{{.Settings.UserName}}"></span>
+      </div>
+      <div class="set-row">
+        <span class="s-name"><label for="user_password">Password</label><span class="s-hint">{{if .Settings.UserPasswordHash}}A password is set. Enter a new one to change it, or leave blank to keep it.{{else}}No password is set — app sign-in accepts the user name alone. Enter one to set it.{{end}} Only its hash is ever stored.</span></span>
+        <span class="s-val"><input type="password" id="user_password" name="user_password" value="" autocomplete="new-password"></span>
+      </div>
+      <div class="set-row">
+        <span class="s-name"><label for="theme">Theme</label></span>
+        <span class="s-val"><select id="theme" name="theme">
+          <option value="dark" {{if eq .Settings.Theme "dark"}}selected{{end}}>Dark</option>
+          <option value="light" {{if eq .Settings.Theme "light"}}selected{{end}}>Light</option>
+        </select></span>
+      </div>
+      <div class="set-row">
+        <span class="s-name"><label for="accent">Accent colour</label></span>
+        <span class="s-val"><select id="accent" name="accent">
+          <option value="#00C8FF" {{if eq .Settings.Accent "#00C8FF"}}selected{{end}}>Blue</option>
+          <option value="#7c5cff" {{if eq .Settings.Accent "#7c5cff"}}selected{{end}}>Purple</option>
+          <option value="#e8862e" {{if eq .Settings.Accent "#e8862e"}}selected{{end}}>Orange</option>
+          <option value="#43a047" {{if eq .Settings.Accent "#43a047"}}selected{{end}}>Green</option>
+          <option value="#d64545" {{if eq .Settings.Accent "#d64545"}}selected{{end}}>Red</option>
+        </select></span>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <h2>Transcoding</h2>
+      <div class="set-row">
+        <span class="s-name"><label for="transcoding_enabled">Transcoding enabled</label></span>
+        <span class="s-val"><span class="switch"><input type="checkbox" id="transcoding_enabled" name="transcoding_enabled" {{if .Settings.TranscodingEnabled}}checked{{end}}><span class="track"></span></span></span>
+      </div>
+      <div class="set-row">
+        <span class="s-name"><label for="ffmpeg_path">ffmpeg path</label><span class="s-hint">Leave blank to find ffmpeg on the PATH.</span></span>
+        <span class="s-val"><input type="text" id="ffmpeg_path" name="ffmpeg_path" value="{{.Settings.FFmpegPath}}" placeholder="Blank = find ffmpeg on PATH"></span>
+      </div>
+      <div class="set-row">
+        <span class="s-name"><label for="hardware_acceleration">Hardware acceleration</label></span>
+        <span class="s-val"><select id="hardware_acceleration" name="hardware_acceleration">
+          <option value="none" {{if eq .Settings.HardwareAcceleration "none"}}selected{{end}}>None (CPU)</option>
+          <option value="vaapi" {{if eq .Settings.HardwareAcceleration "vaapi"}}selected{{end}}>VA-API (Intel GPU)</option>
+        </select></span>
+      </div>
+      <div class="set-row">
+        <span class="s-name"><label for="vaapi_device">VA-API device</label><span class="s-hint">Used only when hardware acceleration is VA-API. If the device is missing or fails, transcoding falls back to the CPU automatically.</span></span>
+        <span class="s-val"><input type="text" id="vaapi_device" name="vaapi_device" value="{{.Settings.VaapiDevice}}"></span>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <h2>Metadata</h2>
+      <div class="set-row">
+        <span class="s-name"><label for="tmdb_api_key">TMDB API key</label><span class="s-hint">Fetches posters, backdrops, overviews and ratings from themoviedb.org on rescan. Blank = online metadata off — local artwork and .nfo files always work.</span></span>
+        <span class="s-val"><input type="text" id="tmdb_api_key" name="tmdb_api_key" value="{{.Settings.TMDBAPIKey}}"></span>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <h2>Libraries</h2>
+      {{range $i, $lib := .Settings.Libraries}}
+      <div class="librow">
+        <div class="fields">
+          <div class="f">
+            <label for="lib_name_{{$i}}">Name</label>
+            <input type="text" id="lib_name_{{$i}}" name="lib_name_{{$i}}" value="{{$lib.Name}}">
+          </div>
+          <div class="f">
+            <label for="lib_type_{{$i}}">Type</label>
+            <select id="lib_type_{{$i}}" name="lib_type_{{$i}}">
+              <option value="movies" {{if eq $lib.Type "movies"}}selected{{end}}>Movies</option>
+              <option value="tvshows" {{if eq $lib.Type "tvshows"}}selected{{end}}>TV Shows</option>
+              <option value="mixed" {{if eq $lib.Type "mixed"}}selected{{end}}>Mixed</option>
+              <option value="homevideos" {{if eq $lib.Type "homevideos"}}selected{{end}}>Home Videos</option>
+            </select>
+          </div>
+          <div class="f path">
+            <label for="lib_path_{{$i}}">Path</label>
+            <input type="text" id="lib_path_{{$i}}" name="lib_path_{{$i}}" value="{{$lib.Path}}">
+          </div>
+          <label class="remove"><input type="checkbox" name="lib_remove_{{$i}}"> Remove</label>
+        </div>
+      </div>
+      {{end}}
+
+      {{$n := len .Settings.Libraries}}
+      <p class="note" style="margin:.9rem 0 .2rem"><strong>Add a library</strong></p>
+      <div class="librow">
+        <div class="fields">
+          <div class="f">
+            <label for="lib_name_{{$n}}">Name</label>
+            <input type="text" id="lib_name_{{$n}}" name="lib_name_{{$n}}" value="">
+          </div>
+          <div class="f">
+            <label for="lib_type_{{$n}}">Type</label>
+            <select id="lib_type_{{$n}}" name="lib_type_{{$n}}">
+              <option value="">—</option>
+              <option value="movies">Movies</option>
+              <option value="tvshows">TV Shows</option>
+              <option value="mixed">Mixed</option>
+              <option value="homevideos">Home Videos</option>
+            </select>
+          </div>
+          <div class="f path">
+            <label for="lib_path_{{$n}}">Path</label>
+            <input type="text" id="lib_path_{{$n}}" name="lib_path_{{$n}}" value="">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-actions"><button type="submit">Save settings</button></div>
+  </form>
+
+  <form method="post" action="/web/settings/rescan">
+    <div class="set-actions"><button type="submit">Rescan libraries now</button></div>
+  </form>
+</div>
+{{template "iphone-tabs" .}}
+{{template "iphone-clock" .}}
+<script>
+(function () {
+  /* Settings back (Phase 2at's page-local driver,
+     carried onto this face): Escape, and Backspace
+     outside text entry, go home — so the page is not
+     a keyboard dead end here either. */
+  function inTextField(t) {
+    if (!t) return false;
+    if (t.isContentEditable) return true;
+    if (t.tagName === "TEXTAREA") return true;
+    if (t.tagName !== "INPUT") return false;
+    var type = (t.getAttribute("type") || "text").toLowerCase();
+    return type === "text" || type === "password" || type === "search" ||
+      type === "email" || type === "url" || type === "tel" || type === "number";
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" && e.key !== "Backspace") return;
+    if (e.key === "Backspace" && inTextField(e.target)) return;
+    e.preventDefault();
+    window.location.href = "/";
+  });
+})();
+</script>
+</body>
+</html>

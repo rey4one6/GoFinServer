@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.ServerName}}</title>
+<link rel="icon" type="image/png" href="{{.Favicon}}">
+{{template "styles" .}}
+{{template "tvhead" .}}
+<style id="gofin-home-styles">
+  /* Phase 2au — one library at a time, with the slide-in.
+     The home page shows ONLY the focused library's shelf
+     on every face. Phase 2tv's TV block stacked every
+     library's set down the page (its un-hide rule lives in
+     the shared styles); the owner's order reversed that,
+     so these page-local rules outrank the stack on this
+     page only: under html.tv a hidden set stays hidden,
+     and the visible set carries no stack margin. The TV
+     shelf itself — five posters across at TV scale — is
+     untouched. */
+  html.tv .home-side .home-preview[hidden] { display: none; }
+  html.tv .home-side .home-preview { margin-bottom: 0; }
+  /* The slide-in: when the menu focus moves to another
+     library, the incoming shelf glides in from the right
+     — the app's shared 240ms sine-out (var(--ease)), the
+     browse pages' own glide timing. Wide faces only: the
+     phone face (max-width 760px) keeps its current
+     behaviour exactly, motion included. */
+  @keyframes gofin-home-slide-in {
+    from { opacity: 0; transform: translateX(2.6rem); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @media (min-width: 761px) {
+    .home-preview.slide-in { animation: gofin-home-slide-in 240ms var(--ease) both; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-preview.slide-in { animation: none; }
+  }
+  /* Phase 2ay — the shelf posters are click targets (the
+     settled Look Preview: "a click on a menu row, a poster
+     or a list row opens it, same as Enter" — its tiles
+     carry the pointer and a click handler). The hand says
+     pressable, as the preview's tiles do. */
+  .home-tile { cursor: pointer; }
+</style>
+</head>
+<body class="{{.Theme}}" style="--accent: {{.Accent}}">
+<div class="wrap">
+<header>
+  <a class="brand" href="/"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="64" height="48" role="img" aria-label="GoFin shark fin logo"><path d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z" fill="#00C8FF"/></svg><span class="word">GO<b>FIN</b></span></a>
+  <span class="spacer"></span>
+  <form class="search" method="get" action="/">
+    <input type="search" name="q" placeholder="Search the library…" value="{{.Search}}">
+  </form>
+  <span class="clock" data-clock></span>
+</header>
+<main>
+{{if .Search}}
+  <section class="v51 v51-wall" data-v51>
+    <div class="v51-head"><span>Results for <b>“{{.Search}}”</b></span>{{if .Results}}<span>{{len .Results}} found</span>{{end}}</div>
+    {{if .Results}}
+    <div class="v51-cols">
+      <div class="rail pane">
+        <div class="pane-label">Results for “{{.Search}}”</div>
+        <div class="rail-poster">
+          <div class="rail-layer"><img data-rail-img src="" alt=""></div>
+          <div class="rail-layer show" data-rail-ph><div class="rail-ph">{{logo}}<div class="ph-title" data-rail-ph-title></div><div class="ph-year" data-rail-ph-year></div></div></div>
+        </div>
+        <div class="rail-under" data-rail-under></div>
+      </div>
+      <div class="v51-window">
+        {{range .Results}}
+        <a class="v51-row" href="/web/item/{{.ID}}" data-poster="{{posterurl .}}" data-name="{{.Name}}" data-sub="{{.ProductionYear}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}{{if .CommunityRating}} · ★ {{rating .CommunityRating}}{{end}}">
+          <span class="r-title">{{.Name}}</span>
+          <span class="r-sub">{{.Type}}{{if .SeriesName}} · {{.SeriesName}}{{end}}{{if .ProductionYear}} · {{.ProductionYear}}{{end}}{{if .RunTimeTicks}} · {{runtime .RunTimeTicks}}{{end}}{{if .CommunityRating}} · ★ {{rating .CommunityRating}}{{end}}</span>
+          <span class="row-badges" hidden>{{badges .}}</span>
+        </a>
+        {{end}}
+      </div>
+    </div>
+    <div class="v51-foot"><span class="v51-hint">↑ ↓ to browse · Enter to open</span>{{if .Results}}<span class="v51-count">{{len .Results}} found</span>{{end}}</div>
+    {{else}}<div class="empty">Nothing matched “{{.Search}}”.</div>{{end}}
+  </section>
+  <p><a href="/">← All libraries</a></p>
+{{else}}
+  {{if .Libraries}}
+  <div class="home-cols">
+    <nav class="home-menu" data-menu aria-label="Libraries">
+      <ul>
+        {{range .Libraries}}
+        <li><a class="home-row" href="/web/library/{{.ID}}" data-preview="lib-{{.ID}}">{{.Name}}</a></li>
+        {{end}}
+        <li><a class="home-row" href="/web/settings" data-preview="settings">Settings</a></li>
+      </ul>
+    </nav>
+    <div class="home-side">
+      {{range .Previews}}
+      <div class="home-preview" data-preview-set="{{.Key}}"{{if not .First}} hidden{{end}}>
+        <div class="side-label">{{.Library.Name}}</div>
+        {{if .Items}}
+        <div class="home-posters">
+          {{range $i, $it := .Items}}
+          <div class="home-tile{{if ge $i 3}} tv-tile{{end}}">
+            <div class="home-poster">{{if posterurl $it}}<img src="{{posterurl $it}}" alt="">{{else}}<div class="rail-ph">{{logo}}<div class="ph-title">{{$it.Name}}</div>{{if $it.ProductionYear}}<div class="ph-year">{{$it.ProductionYear}}</div>{{end}}</div>{{end}}</div>
+            <div class="cap">{{$it.Name}}</div>
+          </div>
+          {{end}}
+        </div>
+        {{else}}
+        <div class="home-empty-note">Nothing here yet</div>
+        {{end}}
+      </div>
+      {{end}}
+      <div class="home-preview" data-preview-set="settings" hidden>
+        <div class="side-label">Settings</div>
+        <div class="home-settings-panel">
+          <span class="brand"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="64" height="48" role="img" aria-label="GoFin shark fin logo"><path d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z" fill="#00C8FF"/></svg><span class="word">GO<b>FIN</b></span></span>
+          <p>Server, libraries and playback</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {{else}}
+  <div class="empty">No libraries configured yet.<br>Add one on the <a href="/web/settings">Settings page</a>.</div>
+  {{end}}
+{{end}}
+</main>
+</div>
+{{template "scripts" .}}
+{{if not .Search}}
+<script>
+(function () {
+  /* Phase 2au — one library at a time, with the slide-in.
+     The shared menu driver already swaps which preview set
+     is hidden as the menu focus moves; this page-local
+     script adds the two behaviours the owner's order asks
+     of the home page, without touching the shared driver:
+       1. The slide-in: a MutationObserver watches the
+          sets' hidden flags — the one signal every focus
+          path (arrows, hover, Tab, tap) funnels through —
+          and when a set becomes visible it takes the
+          .slide-in class, so its shelf glides in.
+       2. Settings keeps the shelf: the Settings row's
+          data-preview is kept pointing at the currently
+          visible library's set, so focusing Settings
+          changes nothing on the side — the last library's
+          shelf stays in place (the row still opens the
+          Settings page on Enter/click, as always). The
+          Settings preview set still renders, hidden, as
+          the page's no-script fallback shape. */
+  var sets = Array.prototype.slice.call(document.querySelectorAll("[data-preview-set]"));
+  if (!sets.length) return;
+  var settingsRow = document.querySelector('[data-menu] a[data-preview="settings"]');
+  function visibleSet() {
+    for (var i = 0; i < sets.length; i++) if (!sets[i].hidden) return sets[i];
+    return null;
+  }
+  function syncSettings() {
+    var v = visibleSet();
+    if (settingsRow && v) settingsRow.setAttribute("data-preview", v.getAttribute("data-preview-set"));
+  }
+  var observer = new MutationObserver(function (records) {
+    var incoming = null;
+    records.forEach(function (r) {
+      if (r.attributeName === "hidden" && !r.target.hidden) incoming = r.target;
+    });
+    if (!incoming) return;
+    sets.forEach(function (s) { s.classList.remove("slide-in"); });
+    void incoming.offsetWidth;
+    incoming.classList.add("slide-in");
+    syncSettings();
+  });
+  sets.forEach(function (s) {
+    observer.observe(s, { attributes: true, attributeFilter: ["hidden"] });
+  });
+  syncSettings();
+})();
+</script>
+{{end}}
+{{if not .Search}}
+<script>
+(function () {
+  /* Phase 2ay — the shelf posters open their library (the
+     settled Look Preview's own delegation, ported): a
+     click on a poster tile opens the library whose shelf
+     it stands on, same as Enter on that library's menu
+     row. The map is read off the menu rows themselves —
+     only rows whose href is a library page enter it, so
+     the Settings row (whose data-preview the slide-in
+     script rewrites as focus moves) can never be mistaken
+     for a shelf's owner. The Settings preview set carries
+     no tiles, so a click there lands nowhere, as in the
+     preview. */
+  var side = document.querySelector(".home-side");
+  if (!side) return;
+  var bySet = {};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-menu] a"), function (a) {
+    var href = a.getAttribute("href") || "";
+    if (href.indexOf("/web/library/") === 0) {
+      bySet[a.getAttribute("data-preview")] = href;
+    }
+  });
+  side.addEventListener("click", function (e) {
+    var tile = e.target.closest ? e.target.closest(".home-tile") : null;
+    if (!tile) return;
+    var set = tile.closest("[data-preview-set]");
+    if (!set) return;
+    var href = bySet[set.getAttribute("data-preview-set")];
+    if (href) window.location.href = href;
+  });
+})();
+</script>
+{{end}}
+{{if .Search}}
+<script>
+(function () {
+  /* Escape steps back from the search results to the plain
+     (un-searched) home page — the Space's Esc-goes-back rule
+     on every screen. */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") window.location.href = "/";
+  });
+})();
+</script>
+{{end}}
+</body>
+</html>

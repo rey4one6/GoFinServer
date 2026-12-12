@@ -1,0 +1,12 @@
+[Unit]
+Description=GoFin TV app — local server + GoFin API proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/gofin-tv-app/serve-tvapp.py 8096 127.0.0.1:8096 %h/gofin-tv-app
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

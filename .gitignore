@@ -1,0 +1,9 @@
+# built binary
+/gofin
+# runtime data
+/data/
+# Jellyfin reference clone (study only — not part of this project)
+reference/
+
+# runtime pid file
+/pid

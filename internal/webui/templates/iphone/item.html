@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>{{.Item.Name}} · {{.ServerName}}</title>
+<link rel="icon" type="image/png" href="{{.Favicon}}">
+{{template "iphone-webapp" .}}
+{{template "iphone-styles" .}}
+</head>
+<body>
+<div class="app fixed">
+  <a class="backlink" href="{{.BackHref}}">{{.BackLabel}}</a>
+  {{if and (eq .Item.Type "Series") .IPhoneGroups}}
+  {{/* The series page (Phase 2az, fixed screen 2ba):
+       the preview's detail view — the hero standing
+       fixed, then the detail-scroll region holding
+       the seasons as rows, a season's episodes
+       swapped into the same screen in place, and the
+       cast row under them. No pane, no second
+       column: the slide's tap landed here, and the
+       levels swap inside the one column. */}}
+  <div class="detail-hero std">
+    {{if posterurl .Item}}<img src="{{posterurl .Item}}" alt="">{{else}}<div class="hero-ph">{{logo}}</div>{{end}}
+    <div>
+      <h2>{{.Item.Name}}</h2>
+      <div class="meta">{{.HeroMeta}}{{if .Item.CommunityRating}} · ★ {{rating .Item.CommunityRating}}{{end}}</div>
+      <div class="playrow">
+        {{if .FirstEpisodeID}}<a class="playbtn" href="/web/item/{{.FirstEpisodeID}}" aria-label="Play">▶</a>{{end}}
+        <button type="button" class="infobtn" id="ip-infobtn" aria-label="About this show — synopsis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11.2V16" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.15" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="detail-scroll">
+  <div data-seasons-wrap>
+    <h3 class="subhead">Seasons</h3>
+    <div>
+      {{range .IPhoneGroups}}
+      <button type="button" class="rowitem" data-season-open="{{.Season.ID}}">
+        {{if posterurl .Season}}<img src="{{posterurl .Season}}" alt="">{{else}}<span class="thumb-ph">{{logo}}</span>{{end}}
+        <span><span class="t">{{.Season.Name}}</span><span class="s">{{.SeasonSub}}</span></span>
+        <span class="chev">›</span>
+      </button>
+      {{end}}
+    </div>
+  </div>
+  {{range .IPhoneGroups}}
+  <div data-episodes-wrap="{{.Season.ID}}" hidden>
+    <h3 class="subhead">{{.Season.Name}} — Episodes</h3>
+    <div>
+      {{range .Episodes}}
+      <a class="rowitem" href="/web/item/{{.Item.ID}}">
+        {{if posterurl .Item}}<img src="{{posterurl .Item}}" alt="">{{else}}<span class="thumb-ph">{{logo}}</span>{{end}}
+        <span><span class="t">{{.Item.Name}}</span><span class="s">{{.Sub}}</span></span>
+        <span class="chev">▶</span>
+      </a>
+      {{else}}
+      <p class="noresults">No episodes in this season yet.</p>
+      {{end}}
+    </div>
+    <button type="button" class="backlink" data-season-back>← Seasons</button>
+  </div>
+  {{end}}
+  {{if .Cast}}
+  <h3 class="subhead">Cast</h3>
+  <div class="castrow">
+    {{range .Cast}}<div class="cast">{{if .Person.ImageURL}}<img class="face" src="{{.Person.ImageURL}}" alt="">{{else}}<div class="face">{{.Initials}}</div>{{end}}<div class="n">{{.Person.Name}}</div></div>{{end}}
+  </div>
+  {{end}}
+  </div>
+  {{else}}
+  <div class="detail-hero{{if or (eq .Item.Type "Movie") (eq .Item.Type "Series") (eq .Item.Type "Season") (eq .Item.Type "Episode")}} std{{end}}">
+    {{if posterurl .Item}}<img src="{{posterurl .Item}}" alt="">{{else}}<div class="hero-ph">{{logo}}</div>{{end}}
+    <div>
+      <h2>{{.Item.Name}}</h2>
+      <div class="meta">{{.HeroMeta}}{{if .Item.CommunityRating}} · ★ {{rating .Item.CommunityRating}}{{end}}</div>
+      <div class="playrow">
+        {{if .Playable}}<button type="button" class="playbtn" data-play aria-label="Play">▶</button>{{end}}
+        {{if ne .Item.Type "Movie"}}<button type="button" class="infobtn" id="ip-infobtn" aria-label="About this {{if eq .Item.Type "Movie"}}movie{{else}}title{{end}} — synopsis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11.2V16" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.15" fill="currentColor" stroke="none"/></svg></button>{{end}}
+      </div>
+    </div>
+  </div>
+  <div class="detail-scroll">
+  {{if .Playable}}
+  {{$vcodec := ""}}{{range (index .Item.MediaSources 0).MediaStreams}}{{if eq .Type "Video"}}{{$vcodec = .Codec}}{{end}}{{end}}
+  <div id="player-slot" data-item-id="{{.Item.ID}}" data-user-id="{{.UserID}}" data-container="{{.Item.Container}}" data-video-codec="{{$vcodec}}" data-src="{{streamurl .Item}}" data-media-source-id="{{(index .Item.MediaSources 0).ID}}"></div>
+  <div class="playnote" id="playnote" hidden></div>
+  {{/* The actions row (WO 036): the finished
+       checkmark ahead of the two thumbs, in the
+       face's round icon-button language — the
+       preview's row under the hero. The checkmark
+       is the user's declaration the title is done
+       (the played flag, through the API's
+       PlayedItems routes); the thumbs are the
+       standing 2aj pair, wired by the same script
+       that has always carried their driver. */}}
+  <div class="actionsrow">
+    <button type="button" class="infobtn finbtn{{if .UserData.Played}} on{{end}}" data-finished aria-label="Mark finished" aria-pressed="{{if .UserData.Played}}true{{else}}false{{end}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></button>
+    <button type="button" class="infobtn{{if and .UserData.Likes (derefbool .UserData.Likes)}} on{{end}}" data-like aria-label="Thumbs up" aria-pressed="{{if and .UserData.Likes (derefbool .UserData.Likes)}}true{{else}}false{{end}}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></button>
+    <button type="button" class="infobtn{{if and .UserData.Likes (not (derefbool .UserData.Likes))}} on{{end}}" data-dislike aria-label="Thumbs down" aria-pressed="{{if and .UserData.Likes (not (derefbool .UserData.Likes))}}true{{else}}false{{end}}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 4h-4v12h4V4zM1 14c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.58-6.59c.37-.36.59-.86.59-1.41V5c0-1.1-.9-2-2-2H6c-.83 0-1.54.5-1.84 1.22L1.14 11.27c-.09.23-.14.47-.14.73v2z"/></svg></button>
+    {{if eq .Item.Type "Movie"}}<button type="button" class="infobtn" id="ip-infobtn" aria-label="About this movie — synopsis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11.2V16" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.15" fill="currentColor" stroke="none"/></svg></button>{{end}}
+  </div>
+  {{end}}
+  {{if eq .Item.Type "Season"}}
+  <h3 class="subhead">Episodes</h3>
+  <div>
+    {{range .EpisodeRows}}
+    <a class="rowitem" href="/web/item/{{.Item.ID}}">
+      {{if posterurl .Item}}<img src="{{posterurl .Item}}" alt="">{{else}}<span class="thumb-ph">{{logo}}</span>{{end}}
+      <span><span class="t">{{.Item.Name}}</span><span class="s">{{.Sub}}</span></span>
+      <span class="chev">▶</span>
+    </a>
+    {{else}}
+    <p class="noresults">No episodes in this season yet.</p>
+    {{end}}
+  </div>
+  {{else if .EpisodeRows}}
+  <h3 class="subhead">Contents</h3>
+  <div>
+    {{range .EpisodeRows}}
+    <a class="rowitem" href="/web/item/{{.Item.ID}}">
+      {{if posterurl .Item}}<img src="{{posterurl .Item}}" alt="">{{else}}<span class="thumb-ph">{{logo}}</span>{{end}}
+      <span><span class="t">{{.Item.Name}}</span><span class="s">{{.Sub}}</span></span>
+      <span class="chev">›</span>
+    </a>
+    {{end}}
+  </div>
+  {{end}}
+  {{if .Cast}}
+  <h3 class="subhead">Cast</h3>
+  <div class="castrow">
+    {{range .Cast}}<div class="cast">{{if .Person.ImageURL}}<img class="face" src="{{.Person.ImageURL}}" alt="">{{else}}<div class="face">{{.Initials}}</div>{{end}}<div class="n">{{.Person.Name}}</div></div>{{end}}
+  </div>
+  {{end}}
+  </div>
+  {{end}}
+</div>
+{{/* The synopsis sheet: the item's title, meta line
+     and overview, standing hidden until the ⓘ beside
+     Play is tapped — the preview's sheet, dismissed
+     by its ✕ or the scrim. The build renders the
+     item's own words in place (the preview fills
+     them at open time; the sheet the reader sees is
+     the same), and an item with no overview opens
+     the sheet with an empty body, as the preview's
+     own fallback does. */}}
+<div class="sheetwrap" id="ip-sheetwrap">
+  <div class="scrim" id="ip-scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ip-sheet-title">
+    <div class="sheet-head">
+      <h3 id="ip-sheet-title">{{.Item.Name}}</h3>
+      <button type="button" class="sheet-close" id="ip-sheet-close" aria-label="Close synopsis">✕</button>
+    </div>
+    <div class="sheet-meta" id="ip-sheet-meta">{{.HeroMeta}}</div>
+    <p class="sheet-body" id="ip-sheet-body">{{.Item.Overview}}</p>
+  </div>
+</div>
+{{template "iphone-tabs" .}}
+{{template "iphone-clock" .}}
+<script>
+(function () {
+  /* The synopsis sheet's wiring — the preview's own:
+     the ⓘ opens it (the .open class stands the wrap
+     up over its scrim), the ✕ and the scrim close
+     it. Nothing else moves: the sheet is a reader
+     for the curious moments, gone with one tap. */
+  var wrap = document.getElementById("ip-sheetwrap");
+  var btn = document.getElementById("ip-infobtn");
+  if (!wrap || !btn) return;
+  btn.addEventListener("click", function () { wrap.classList.add("open"); });
+  document.getElementById("ip-sheet-close").addEventListener("click", function () { wrap.classList.remove("open"); });
+  document.getElementById("ip-scrim").addEventListener("click", function () { wrap.classList.remove("open"); });
+})();
+</script>
+{{if and (eq .Item.Type "Series") .IPhoneGroups}}
+<script>
+(function () {
+  /* Seasons, then episodes in place — the preview's
+     own swap: a season tap hides the seasons list and
+     stands that season's episodes in the same screen;
+     the back link under them — which names its level,
+     "← Seasons" — swaps back. Nothing navigates: every
+     level renders server-side and the driver shows
+     one, exactly as the preview's views swap. The
+     swap also returns the detail-scroll region — this
+     fixed screen's one vertical scroll — to its top,
+     where the swapped-in level starts. */
+  var seasonsWrap = document.querySelector("[data-seasons-wrap]");
+  if (!seasonsWrap) return;
+  var scroller = document.querySelector(".detail-scroll");
+  var wraps = {};
+  document.querySelectorAll("[data-episodes-wrap]").forEach(function (w) {
+    wraps[w.getAttribute("data-episodes-wrap")] = w;
+  });
+  function toTop() {
+    if (scroller) scroller.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+  function showEpisodes(id) {
+    seasonsWrap.style.display = "none";
+    Object.keys(wraps).forEach(function (k) { wraps[k].hidden = k !== id; });
+    toTop();
+  }
+  function showSeasons() {
+    Object.keys(wraps).forEach(function (k) { wraps[k].hidden = true; });
+    seasonsWrap.style.display = "";
+    toTop();
+  }
+  document.querySelectorAll("[data-season-open]").forEach(function (b) {
+    b.addEventListener("click", function () { showEpisodes(b.getAttribute("data-season-open")); });
+  });
+  document.querySelectorAll("[data-season-back]").forEach(function (b) {
+    b.addEventListener("click", showSeasons);
+  });
+})();
+</script>
+{{end}}
+{{if .Playable}}
+<script>
+(function () {
+  var slot = document.getElementById("player-slot");
+  if (!slot) return; /* not a playable item page */
+  var itemId = slot.getAttribute("data-item-id");
+  var userId = slot.getAttribute("data-user-id");
+  var directSrc = slot.getAttribute("data-src") || "";
+  var mediaSourceId = slot.getAttribute("data-media-source-id") || "";
+  var playBtn = document.querySelector("[data-play]");
+  var resumeBtn = document.querySelector("[data-resume]");
+  var likeBtn = document.querySelector("[data-like]");
+  var dislikeBtn = document.querySelector("[data-dislike]");
+  var finishedBtn = document.querySelector("[data-finished]");
+  var subsBtn = document.querySelector("[data-subs]");
+  var subMenu = document.querySelector("[data-sub-menu]");
+
+  var video = null;
+  var fellBack = false;
+  var wantedPlay = false;
+  var started = false;   /* a play session is being reported */
+  var stopped = false;   /* its Stopped report has gone out */
+  var playSessionId = "";
+  var progressTimer = null;
+  var subChoice = null;  /* stream index of the chosen track; null = Off */
+
+  /* ---- Playback reporting (Phase 2aj): the web player
+     speaks the Phase 2d client contract, so a web play
+     creates the same resume points and watched state a
+     TV client's reports do — Playing at the start,
+     Progress while it runs (and on pause/seek), Stopped
+     at the end or when the page goes away. The reports
+     are fire-and-forget: telemetry never gates playback. */
+  function ticksNow() {
+    return video ? Math.floor(video.currentTime * 10000000) : 0;
+  }
+  function report(path, posTicks, paused, beacon) {
+    var body = JSON.stringify({
+      ItemId: itemId, PlaySessionId: playSessionId,
+      MediaSourceId: mediaSourceId, PositionTicks: posTicks,
+      IsPaused: !!paused, PlayMethod: fellBack ? "Transcode" : "DirectPlay"
+    });
+    if (beacon && navigator.sendBeacon) {
+      try { navigator.sendBeacon(path, new Blob([body], { type: "application/json" })); } catch (err) {}
+      return;
+    }
+    try {
+      var p = fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true });
+      if (p && p.catch) p.catch(function () {});
+    } catch (err) {}
+  }
+  function startProgressTimer() {
+    if (progressTimer) return;
+    progressTimer = setInterval(function () {
+      if (video && started && !stopped && !video.paused && !video.ended) {
+        report("/Sessions/Playing/Progress", ticksNow(), false);
+      }
+    }, 10000);
+  }
+  window.addEventListener("pagehide", function () {
+    if (started && !stopped) {
+      stopped = true;
+      report("/Sessions/Playing/Stopped", ticksNow(), false, true);
+    }
+  });
+
+  /* Fullscreen on Play (Phase 2aa): pressing Play means
+     "watch it", so the player goes fullscreen as part of
+     the same act. Every road to Play — a mouse click, a
+     touch tap, and the keyboard (Play holds focus by
+     default and the actions driver's Enter activates it
+     through this same click handler) — lands here, inside
+     the user gesture the fullscreen API requires. The
+     standard request goes on the video element itself:
+     its native controls are the fullscreen chrome, and
+     Esc or the control's own button leaves, neither of
+     which touches playback or the page. iPhone Safari has
+     no element fullscreen for video — the video's own
+     webkitEnterFullscreen is the only route there, so it
+     is taken when the standard API is absent; playsinline
+     stays on the built element as the pre-Play default
+     and Play overrides it. Fullscreen is a garnish, never
+     a gate: an absent API, a synchronous throw or a
+     rejected promise all leave playback running inline,
+     silently — the source selection below never hears
+     about it. Phase 2bc: the iPhone route no longer
+     calls webkitEnterFullscreen directly from here —
+     the native player drops that call, silently, until
+     the video has data, and Play's press always
+     arrives before any data exists (the readiness
+     watch below carries the entry). The standard route
+     is untouched, and this template's copy of the
+     player script diverges from the shared face's by
+     exactly this. */
+  function goFullscreen() {
+    if (!video) return;
+    try {
+      if (typeof video.requestFullscreen === "function") {
+        var p = video.requestFullscreen();
+        if (p && p.catch) p.catch(function () {});
+      } else if (typeof video.webkitEnterFullscreen === "function") {
+        enterNativeFullscreen();
+      }
+    } catch (err) {}
+  }
+
+  /* The native player's readiness gate (Phase 2bc):
+     webkitEnterFullscreen is dropped — silently, like
+     every fullscreen failure on this page — while the
+     video has no data: webkitSupportsFullscreen stays
+     false until the metadata lands, and since iOS 17
+     the entry wants data itself, readyState at
+     HAVE_CURRENT_DATA (2). The shared face never
+     meets this: the standard requestFullscreen has no
+     readiness condition, so the same script goes
+     fullscreen on the TV and the laptop and did
+     nothing on the phone. Here Play builds the
+     element and assigns its source inside the press
+     (Phase 2aj), so the first press always arrives
+     empty-handed: enter at once when data is already
+     there — a later press on the built player — and
+     when it is not, stand a single one-time watch on
+     loadeddata and enter the moment data lands, still
+     the same press's playback. The watch removes
+     itself whichever way it ends, never stacks, and
+     does not enter for a press the user has already
+     paused away from; a source the fallback swaps in
+     (Phase 2r) fires the same event on the same
+     element, so the watch survives the swap and
+     enters on the transcoded or HLS data instead. */
+  var nativeFSWatch = false;
+  function enterNativeFullscreen() {
+    if (video.readyState >= 2) {
+      video.webkitEnterFullscreen();
+      return;
+    }
+    if (nativeFSWatch) return;
+    nativeFSWatch = true;
+    var onData = function () {
+      video.removeEventListener("loadeddata", onData);
+      nativeFSWatch = false;
+      if (!video.paused) {
+        try { video.webkitEnterFullscreen(); } catch (err) {}
+      }
+    };
+    video.addEventListener("loadeddata", onData);
+  }
+
+  /* Pause on leaving fullscreen (Phase 2ac): backing out
+     of fullscreen — Esc, the controls' own button, the
+     iPhone player's Done — means "stop watching for now",
+     so playback pauses with the exit. The signal is the
+     exit itself, never a key: the standard
+     fullscreenchange arriving with no fullscreen element
+     left, and on iPhone the video's own
+     webkitendfullscreen, the mate of the
+     webkitEnterFullscreen route Play took in (that player
+     is modal — its end event IS the exit, and it fires
+     whether the video was playing or not). Entering
+     fullscreen is the same change event with the element
+     set, so it can never pause; an already-paused video
+     just stays paused. Like the request above this is a
+     garnish behind presence checks and a try/catch: a
+     missing API leaves playback and navigation exactly
+     as they were. The page's Escape-to-Back driver is
+     untouched — outside fullscreen it works as before,
+     and inside fullscreen the browser keeps the Escape
+     for the exit, which is what lands here. */
+  function pauseOnFullscreenExit() {
+    if (!video || video.paused) return;
+    try { video.pause(); } catch (err) {}
+  }
+
+  /* The player is built on first Play (Phase 2aj): the
+     page carries no player element — no black rectangle —
+     until the user asks for the film. The built element
+     is the same player the page always had (controls,
+     playsinline, the container it carries for the
+     capability probe), plus one <track> per subtitle
+     stream the menu offers, pointing at the extraction
+     route. */
+  function buildPlayer() {
+    video = document.createElement("video");
+    video.id = "player";
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.setAttribute("data-container", slot.getAttribute("data-container") || "");
+    video.setAttribute("data-video-codec", slot.getAttribute("data-video-codec") || "");
+    if (subMenu) {
+      subMenu.querySelectorAll("[data-sub-index]").forEach(function (b) {
+        if (b.disabled) return;
+        var tr = document.createElement("track");
+        tr.kind = "subtitles";
+        tr.label = b.textContent.replace(/\s*\(bitmap\)\s*$/, "");
+        tr.srclang = b.getAttribute("data-sub-lang") || "";
+        tr.src = "/Videos/" + itemId + "/Subtitles/" + b.getAttribute("data-sub-index");
+        tr.setAttribute("data-sub-index", b.getAttribute("data-sub-index"));
+        video.appendChild(tr);
+      });
+    }
+    slot.appendChild(video);
+    wirePlayer();
+    applySubs();
+  }
+
+  function wirePlayer() {
+    try {
+      document.addEventListener("fullscreenchange", function () {
+        if (!document.fullscreenElement) pauseOnFullscreenExit();
+      });
+      video.addEventListener("webkitendfullscreen", pauseOnFullscreenExit);
+    } catch (err) {}
+    video.addEventListener("play", function () {
+      wantedPlay = true;
+      if (started && !stopped) report("/Sessions/Playing/Progress", ticksNow(), false);
+    });
+    video.addEventListener("pause", function () {
+      if (started && !stopped && !video.ended) report("/Sessions/Playing/Progress", ticksNow(), true);
+    });
+    video.addEventListener("seeked", function () {
+      if (started && !stopped) report("/Sessions/Playing/Progress", ticksNow(), video.paused);
+    });
+    video.addEventListener("ended", function () {
+      if (started && !stopped) {
+        stopped = true;
+        report("/Sessions/Playing/Stopped", ticksNow(), false);
+      }
+    });
+    /* The text tracks register as the metadata arrives;
+       a subtitle choice made before Play applies then. */
+    video.addEventListener("loadedmetadata", applySubs);
+    wireSource();
+  }
+
+  /* Direct play first — zero server cost when the browser can
+     decode the file itself. If the browser refuses it (an MKV
+     or HEVC file in most browsers) or nothing arrives at all,
+     swap ONCE to the same stream with static=false, which is
+     GoFin's transcoded MP4. The flag stops any loop: if the
+     transcode also fails, the player just shows its error. */
+  function wireSource() {
+    var transcodeSrc = directSrc.replace("static=true", "static=false");
+    /* Play status note (WO 048): the note states the
+       play method, in both states. Direct play names
+       itself; a transcode names itself and the source
+       video codec, printed the detail pages' way.
+       paintNote is the note's one writer: the direct
+       paint lands when the source wiring settles
+       without a swap, fallBack repaints at the swap
+       (fellBack is already set when it runs). */
+    function sourceCodecLabel() {
+      var c = (video.getAttribute("data-video-codec") || "").toLowerCase();
+      switch (c) {
+        case "h264": return "H.264";
+        case "hevc": return "HEVC";
+        case "av1": return "AV1";
+        default: return c ? c.toUpperCase() : "";
+      }
+    }
+    function paintNote() {
+      var note = document.getElementById("playnote");
+      if (!note) return;
+      if (fellBack) {
+        var label = sourceCodecLabel();
+        note.textContent = label ? "Transcoding · " + label : "Transcoding";
+      } else {
+        note.textContent = "Direct play";
+      }
+      note.hidden = false;
+    }
+    video.addEventListener("error", fallBack);
+    function fallBack() {
+      if (fellBack || transcodeSrc === directSrc) return;
+      fellBack = true;
+      /* The one-time swap CHOOSES its target (Phase 2r): a
+         browser that natively plays HLS (WebKit — Safari and
+         every iOS browser) gets the HLS stream, because
+         WebKit's media loader refuses the progressive
+         transcode (it ignores byte ranges), which is why
+         Jellyfin serves iOS over HLS. Everyone else keeps
+         the progressive transcode, exactly as before. */
+      var target = transcodeSrc;
+      if (video.canPlayType && video.canPlayType("application/vnd.apple.mpegurl")) {
+        var hlsSrc = directSrc.replace("/stream?static=true", "/master.m3u8");
+        if (hlsSrc !== directSrc) target = hlsSrc;
+      }
+      paintNote();
+      video.src = target;
+      video.load();
+      if (wantedPlay) {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+    }
+    /* Capability-led start (Phase 2p): the failure-led swap
+       above trusts the browser to report the direct file's
+       failure — but the error can fire before these listeners
+       attach (preload starts during parse), and WebKit does
+       not reliably deliver it for a container it cannot read
+       at all, which is how an MKV episode sat dead on an
+       iPhone while the transcode stream itself was healthy.
+       The container is known before any load — the scanner
+       records it and the slot carries it — so ask the
+       browser up front: canPlayType for the container's
+       type, where an empty answer means it cannot. If it
+       cannot, start on the transcode through the same
+       one-time swap, no error event required. A browser
+       that claims the container keeps direct play first,
+       exactly as before, with the error and watchdog paths
+       still standing behind it as the backstop. */
+    var containerTypes = {
+      mkv: "video/x-matroska", webm: "video/webm",
+      mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime",
+      avi: "video/x-msvideo", ts: "video/mp2t", m2ts: "video/mp2t",
+      wmv: "video/x-ms-wmv", flv: "video/x-flv", ogv: "video/ogg",
+      "3gp": "video/3gpp"
+    };
+    var containerType = containerTypes[(video.getAttribute("data-container") || "").toLowerCase()];
+    if (containerType && video.canPlayType && !video.canPlayType(containerType)) {
+      fallBack();
+    }
+    /* Stall watchdog: metadata never arrived and nothing is
+       buffered after 6s — treat it as a refusal, not a wait. */
+    var watchdog = setTimeout(function () {
+      if (video.readyState === 0) fallBack();
+    }, 6000);
+    video.addEventListener("canplay", function () { clearTimeout(watchdog); });
+    /* The direct source loads last, and only when the
+       capability probe did not already swap it away. */
+    if (!fellBack) video.src = directSrc;
+    if (!fellBack) paintNote();
+  }
+
+  /* One funnel for Play and Resume (Phases 2aa + 2aj):
+     build the player on first press, seek when a resume
+     point was asked for, then play and go fullscreen in
+     the same act — and open the play session's reporting
+     with the position playback actually starts from. A
+     later press on a built player just plays again inside
+     the same session. */
+  function startPlayback(fromTicks) {
+    if (!video) buildPlayer();
+    if (fromTicks > 0) {
+      var seek = function () {
+        video.removeEventListener("loadedmetadata", seek);
+        try { video.currentTime = fromTicks / 10000000; } catch (err) {}
+      };
+      if (video.readyState >= 1) seek();
+      else video.addEventListener("loadedmetadata", seek);
+    }
+    video.scrollIntoView({ behavior: "smooth", block: "center" });
+      video.play();
+      goFullscreen();
+    if (!started) {
+      started = true;
+      playSessionId = "web-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 4294967296).toString(36);
+      report("/Sessions/Playing", fromTicks, false);
+      startProgressTimer();
+    }
+  }
+  if (playBtn) playBtn.addEventListener("click", function () { startPlayback(0); });
+  if (resumeBtn) resumeBtn.addEventListener("click", function () {
+    startPlayback(parseInt(resumeBtn.getAttribute("data-resume-ticks") || "0", 10) || 0);
+  });
+
+  /* ---- Subtitles (Phase 2aj): the icon opens the menu
+     of the file's own tracks; choosing one points the
+     player's matching text track at "showing" and every
+     other at "hidden". The choice is the page's state, so
+     it can be made before Play and applies when the
+     player is built. Off is a choice like any other. On
+     the HLS path (WebKit's native player) the browser
+     runs the stream's own caption handling and page
+     tracks do not apply — the menu still records the
+     choice, and the direct/transcode paths honour it. */
+  function applySubs() {
+    if (!video) return;
+    var els = video.querySelectorAll("track");
+    for (var i = 0; i < els.length; i++) {
+      var tt = video.textTracks[i];
+      if (!tt) continue;
+      tt.mode = (subChoice !== null && els[i].getAttribute("data-sub-index") === String(subChoice)) ? "showing" : "hidden";
+    }
+  }
+  function closeSubMenu() {
+    if (!subMenu) return;
+    subMenu.hidden = true;
+    if (subsBtn) subsBtn.setAttribute("aria-expanded", "false");
+  }
+  function paintSubChoice() {
+    if (!subMenu) return;
+    subMenu.querySelectorAll(".sub-opt").forEach(function (b) {
+      var on = (subChoice === null && b.hasAttribute("data-sub-off")) ||
+        (subChoice !== null && b.getAttribute("data-sub-index") === String(subChoice));
+      b.classList.toggle("on", on);
+    });
+  }
+  if (subsBtn && subMenu) {
+    subsBtn.addEventListener("click", function () {
+      var open = subMenu.hidden;
+      subMenu.hidden = !open;
+      subsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    subMenu.querySelectorAll(".sub-opt").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.disabled) return;
+        subChoice = b.hasAttribute("data-sub-off") ? null : parseInt(b.getAttribute("data-sub-index"), 10);
+        paintSubChoice();
+        applySubs();
+        closeSubMenu();
+        subsBtn.focus();
+      });
+    });
+    /* While the menu is open its keys are its own: Escape
+       closes it (and must not reach the page's
+       Escape-to-Back driver), ↑/↓ walk its options. The
+       listener rides the capture phase so it sees the
+       key before the document drivers do. */
+    document.addEventListener("keydown", function (e) {
+      if (subMenu.hidden) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeSubMenu();
+        subsBtn.focus();
+        return;
+      }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      var opts = Array.prototype.slice.call(subMenu.querySelectorAll(".sub-opt")).filter(function (b) { return !b.disabled; });
+      var i = opts.indexOf(document.activeElement);
+      e.preventDefault();
+      e.stopPropagation();
+      var next = i < 0 ? 0 : Math.max(0, Math.min(opts.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+      if (opts[next]) opts[next].focus();
+    }, true);
+    document.addEventListener("click", function (e) {
+      if (!subMenu.hidden && !subMenu.contains(e.target) && e.target !== subsBtn && !subsBtn.contains(e.target)) closeSubMenu();
+    });
+  }
+
+  /* ---- Thumbs (Phase 2aj): "for my own records" — the
+     pair toggles the one Likes fact on the user's item
+     data, through the API's own UserData write. Pressing
+     the lit thumb again clears it; pressing the other
+     moves it. The paint follows the server's answer, not
+     the press, so the icons never claim a state the
+     record doesn't hold. */
+  var likes = likeBtn ? (likeBtn.classList.contains("on") ? true : (dislikeBtn && dislikeBtn.classList.contains("on") ? false : null)) : null;
+  function paintLikes(v) {
+    likes = v;
+    if (likeBtn) {
+      likeBtn.classList.toggle("on", v === true);
+      likeBtn.setAttribute("aria-pressed", v === true ? "true" : "false");
+    }
+    if (dislikeBtn) {
+      dislikeBtn.classList.toggle("on", v === false);
+      dislikeBtn.setAttribute("aria-pressed", v === false ? "true" : "false");
+    }
+  }
+  function sendLikes(v) {
+    try {
+      var p = fetch("/Users/" + userId + "/Items/" + itemId + "/UserData", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ Likes: v })
+      });
+      p.then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (dto) { if (dto) paintLikes(dto.Likes === undefined ? null : dto.Likes); })
+        .catch(function () {});
+    } catch (err) {}
+  }
+  if (likeBtn) likeBtn.addEventListener("click", function () { sendLikes(likes === true ? null : true); });
+  if (dislikeBtn) dislikeBtn.addEventListener("click", function () { sendLikes(likes === false ? null : false); });
+
+  /* ---- Finished (WO 036): the checkmark ahead of
+     the thumbs — the user's own declaration that a
+     title is done. It rides the API's PlayedItems
+     routes: POST stands the played flag, DELETE
+     clears it, and the record's resume point stands
+     either way, so clearing the check returns the
+     title to Continue Watching where it left off.
+     The paint follows the server's answer, as the
+     thumbs' does. */
+  var finished = finishedBtn ? finishedBtn.classList.contains("on") : false;
+  function paintFinished(v) {
+    finished = !!v;
+    if (finishedBtn) {
+      finishedBtn.classList.toggle("on", finished);
+      finishedBtn.setAttribute("aria-pressed", finished ? "true" : "false");
+    }
+  }
+  function sendFinished(v) {
+    try {
+      var p = fetch("/Users/" + userId + "/PlayedItems/" + itemId, { method: v ? "POST" : "DELETE" });
+      p.then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (dto) { if (dto) paintFinished(!!dto.Played); })
+        .catch(function () {});
+    } catch (err) {}
+  }
+  if (finishedBtn) finishedBtn.addEventListener("click", function () { sendFinished(!finished); });
+})();
+</script>
+{{end}}
+</body>
+</html>
