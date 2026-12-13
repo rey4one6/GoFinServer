@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath fill='%2300C8FF' d='M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z'/%3E%3C/svg%3E" />
+<title>GoFin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+<style>
+  /* ============================================================
+     GoFin web face — the TV face's layout in the browser:
+     same header, same library-first Home (three posters
+     across), same deep-teal pane browse, same series
+     wheel, same item page with icon controls and the
+     rectangular 2:3 cast paged five at a time, same
+     Settings — at the browser's own default scale, NOT
+     the TV-scale variant. TV scale still exists exactly
+     where the settings keep it: Settings → Display, off
+     unless switched to Always.
+     Play takes the whole screen. The stage fills the
+     whole browser window, whatever its shape — no
+     letterbox bars; the composition scales off the
+     stage's own width, never squeezed.
+     ============================================================ */
+  :root{
+    --blue:#009CC7;
+    --selected:#00C8FF;
+    --fo:#FFFFFF;
+    --nf:rgba(255,255,255,.5);
+    --nf-soft:rgba(241,241,241,.33);
+    --disabled:rgba(140,140,140,.65);
+    --deep-0:#030F16;
+    --deep-1:#041A26;
+    --deep-2:#07293A;
+    --deep-3:#0A3D54;
+    --pane:rgba(10,61,84,.94);
+    --line:rgba(255,255,255,.14);
+    --ease:cubic-bezier(.61,1,.88,1);
+    --font:"Source Sans 3","Source Sans Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:var(--font);
+    color:var(--fo);
+    background:#03141E;
+    height:100dvh;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;min-height:2.25rem}
+  a{color:var(--selected)}
+  ::selection{background:rgba(0,200,255,.35)}
+
+  /* ---------- the stage: one canvas filling the whole
+     browser window on any window shape — no letterbox
+     bars; the composition scales off the stage's own
+     width (cqw), as it always has ---------- */
+  .stage{
+    position:fixed;inset:0;
+    width:100vw;height:100dvh;
+    overflow:hidden;
+    container-type:inline-size;
+    background:
+      radial-gradient(120% 90% at 78% 8%, rgba(0,200,255,.20), transparent 55%),
+      radial-gradient(90% 100% at 8% 100%, rgba(0,60,90,.55), transparent 60%),
+      linear-gradient(155deg,#0C4258 0%, #073044 42%, #041E2C 78%, #03141E 100%);
+    outline:none;
+    --sel:var(--selected);
+  }
+  .stage.light{
+    background:
+      radial-gradient(120% 90% at 78% 8%, rgba(0,156,199,.14), transparent 55%),
+      linear-gradient(155deg,#EAF4F9 0%, #DCEBF3 55%, #CFE2EC 100%);
+    color:#10222F;
+    --fo:#10222F; --nf:rgba(16,34,47,.58); --nf-soft:rgba(16,34,47,.4);
+    --pane:rgba(255,255,255,.55); --line:rgba(16,34,47,.16);
+  }
+  .screen{position:absolute;inset:0;display:none;color:var(--fo);isolation:isolate}
+  .screen.active{display:block;animation:screen-in .24s ease}
+  @keyframes screen-in{from{opacity:0}to{opacity:1}}
+
+  /* ---------- fanart background ----------
+     The server's web face lays the item's backdrop under its blue
+     on item pages (body.has-fanart::before: the backdrop,
+     centre/cover, darkened by a blue gradient). The browse
+     screens wear the same layer, keyed to the focused item:
+     the pane-list engine paints the focused item's backdrop
+     into [data-fanart]; the layer crossfades as focus moves
+     and fades out entirely where an item has no backdrop,
+     leaving the stage gradient — the server web face's own fallback.
+     The detail screen wears it too, keyed to the
+     detail item's OWN backdrop — the browser's item page
+     keys off the item alone, so an episode's detail (an
+     episode carries no backdrop of its own) keeps the
+     plain gradient, exactly as the server web face's does. */
+  .fanart-bg{
+    position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background-position:center;background-size:cover;background-repeat:no-repeat;
+    opacity:0;transition:opacity .35s ease;
+  }
+  .fanart-bg::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(168deg, rgba(0,156,199,.55), rgba(3,15,22,.88) 75%);
+  }
+  .fanart-bg.on{opacity:1}
+  .stage.light .fanart-bg::after{
+    background:linear-gradient(168deg, rgba(234,244,249,.82), rgba(220,235,243,.94) 75%);
+  }
+  /* the detail screen's text shade — the plot sits at
+     the top, where the shared overlay is thinnest and the art
+     busiest. A shade layered over the detail fanart only:
+     strong behind the synopsis, gone before the cast row, so
+     the backdrop itself stays. Browse screens keep the
+     shared overlay untouched */
+  #scr-detail .fanart-bg::after{
+    background:linear-gradient(180deg, rgba(2,12,20,.78), rgba(2,12,20,.45) 30%, rgba(2,12,20,0) 58%),
+      linear-gradient(168deg, rgba(0,156,199,.55), rgba(3,15,22,.88) 75%);
+  }
+  .stage.light #scr-detail .fanart-bg::after{
+    background:linear-gradient(180deg, rgba(234,244,249,.9), rgba(234,244,249,.55) 30%, rgba(234,244,249,0) 58%),
+      linear-gradient(168deg, rgba(234,244,249,.82), rgba(220,235,243,.94) 75%);
+  }
+
+  /* ---------- stage header (on every main screen) ---------- */
+  .s-head{
+    position:absolute;left:6.25%;right:6.25%;top:4.4%;
+    display:flex;align-items:center;gap:1.1em;
+    font-size:max(11px,1.55cqw);
+  }
+  .s-head .s-brand{display:flex;align-items:center;gap:.5em;font-weight:300;letter-spacing:.16em;color:var(--fo);font-size:1.06em}
+  .s-head .s-brand svg{width:1.9em;height:1.45em}
+  .s-head .s-brand b{font-weight:700}
+  .s-head .spacer{flex:1}
+  .s-head .s-search{
+    border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.05);
+    color:var(--nf);font-weight:300;padding:.32em .9em;font-size:.92em;min-width:11em;
+  }
+  .stage.light .s-head .s-search{background:rgba(255,255,255,.5)}
+  /* the search screen's box — the pill made real:
+     same dress as .s-search, an input's own resets on top */
+  .s-head .s-search-input{
+    border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.05);
+    color:var(--fo);font:inherit;font-weight:300;padding:.32em .9em;font-size:.92em;min-width:14em;
+    outline:none;
+  }
+  .s-head .s-search-input::placeholder{color:var(--nf)}
+  .stage.light .s-head .s-search-input{background:rgba(255,255,255,.5)}
+  .search-note{min-height:1.2em;color:var(--nf);font-weight:300;margin:.1em 0 .3em}
+  .s-head .s-nav{color:var(--nf);font-weight:300}
+  .s-head .clock{color:var(--nf);font-weight:300;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+
+  /* EXIT leaves the app: a bare desktop, no words there either */
+  #scr-desktop{background:#07090B;cursor:pointer}
+
+  /* ---------- poster art (placeholders until metadata lands) ---------- */
+  .poster{
+    position:relative;aspect-ratio:2/3;border-radius:.28rem;overflow:hidden;
+    display:flex;flex-direction:column;justify-content:flex-end;
+    padding:9% 9% 10%;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);
+    isolation:isolate;color:#fff;
+  }
+  .poster::before{content:"";position:absolute;inset:0;background:linear-gradient(168deg,var(--p1),var(--p2) 62%,rgba(0,0,0,.38));z-index:-2}
+  .poster::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 80% 0%,rgba(255,255,255,.20),transparent 55%);z-index:-1}
+  .poster .p-fin{position:absolute;top:8%;right:7%;width:26%;opacity:.5}
+  .poster .p-title{font-weight:300;font-size:1.28em;line-height:1.12;letter-spacing:.01em;color:#fff}
+  .poster .p-year{margin-top:.45em;font-size:.78em;color:rgba(255,255,255,.65);font-weight:400;letter-spacing:.08em}
+  .poster-lg .p-title{font-size:max(15px,2.5cqw)}
+  .poster-lg .p-year{font-size:max(10px,1.35cqw)}
+  .mini .poster{font-size:max(9px,1.05cqw)}
+  /* chapter capture: the wide art that rides the episodes pane */
+  .capture{
+    position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+    padding:6% 7%;color:#fff;isolation:isolate;
+    background:linear-gradient(168deg,var(--p1),var(--p2) 65%,rgba(0,0,0,.45));
+  }
+  .capture::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 80% 0%,rgba(255,255,255,.18),transparent 55%);z-index:-1}
+  .capture .c-tag{font-size:max(9px,1.05cqw);letter-spacing:.1em;color:rgba(255,255,255,.65);font-weight:400}
+  .capture .c-title{font-weight:600;font-size:max(13px,1.9cqw);line-height:1.15;margin-top:.2em}
+
+  /* ---------- HOME (library-first, one shelf at a time) ---------- */
+  .home-cols{position:absolute;left:6.25%;right:6.25%;top:21%;bottom:10%;display:flex;gap:5.5%;align-items:flex-start}
+  .home-menu{flex:0 0 26%}
+  .home-menu ul{list-style:none;margin:0;padding:0}
+  .home-menu li{
+    font-size:max(14px,2.6cqw);font-weight:300;color:var(--nf);
+    height:2.02em;display:flex;align-items:center;cursor:pointer;white-space:nowrap;
+    transform-origin:left center;
+    transition:color .18s,transform 240ms var(--ease);
+  }
+  .home-menu li.focused{color:var(--fo);font-weight:700;transform:scale(1.1)}
+  .home-menu li.focused::after{content:"";display:block;height:.09em;background:var(--fo);margin-left:.5em;flex:1;min-width:1.2em;opacity:.9}
+  .home-side{flex:1 1 auto;min-width:0;padding-top:.9em}
+  .home-side .side-label{font-size:max(10px,1.3cqw);color:var(--nf);font-weight:400;letter-spacing:.06em;margin-bottom:.9em}
+  .home-posters{display:flex;gap:3.2%}
+  .home-tile{width:31%;min-width:0;cursor:pointer}
+  .home-tile.tv-tile{display:none}
+  .home-tile .cap{margin-top:.55em;font-size:max(10px,1.25cqw);font-weight:300;color:var(--nf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .home-tile:first-child .cap{color:var(--fo)}
+  .home-preview[hidden]{display:none}
+  @keyframes shelf-in{from{opacity:0;transform:translateX(2.6rem)}to{opacity:1;transform:translateX(0)}}
+  .home-preview.slide-in{animation:shelf-in 240ms var(--ease) both}
+  .home-settings-note{padding-top:.4em;color:var(--nf);font-weight:300;font-size:max(11px,1.3cqw)}
+  .home-settings-note .s-brand{display:flex;align-items:center;gap:.5em;font-weight:300;letter-spacing:.16em;color:var(--fo);font-size:max(14px,1.9cqw)}
+  .home-settings-note .s-brand svg{width:1.9em;height:1.45em}
+  .home-settings-note .s-brand b{font-weight:700}
+  .home-settings-note p{margin:.8em 0 0}
+
+  /* ---------- the pane composition (browse / series) ---------- */
+  .backlink{position:absolute;left:6.25%;top:13.5%;font-size:max(11px,1.3cqw);font-weight:700;color:var(--fo)}
+  .backlink b{color:var(--fo);font-weight:700}
+  .v51-cols{position:absolute;left:6.25%;right:6.25%;top:19%;bottom:11.5%;display:flex;gap:5.5%;align-items:stretch}
+  /* min-width:0: the pane is a flex item whose
+     basis is the standard — its text must never size it. Without
+     the pin, the nowrap title/sub lines in .pane-under set the
+     pane's min-content and grew it past the basis (poster boxes
+     rendered 329/377/409px wide by title); with it, the box is
+     one size for every item and the lines ellipsize inside it. */
+  .pane{
+    flex:0 0 24%;max-width:405px;min-width:0;background:var(--pane);border-radius:.28rem;
+    padding:2.2% 2.2% 2.4%;display:flex;flex-direction:column;color:var(--fo);
+    transition:flex-basis 240ms var(--ease),max-width 240ms var(--ease);
+  }
+  .pane-label{font-size:max(12px,1.55cqw);font-weight:600;letter-spacing:.05em;margin-bottom:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pane-frame{position:relative;flex:none;aspect-ratio:2/3;border-radius:.28rem;overflow:hidden;background:var(--deep-2);box-shadow:0 14px 34px rgba(0,0,0,.45);transition:aspect-ratio 240ms var(--ease)}
+  .pane-layer{position:absolute;inset:0;opacity:0;transition:opacity .2s ease}
+  .pane-layer.show{opacity:1}
+  .pane-layer .poster{position:absolute;inset:0;box-shadow:none;border-radius:0}
+  .pane-under{margin-top:auto;padding-top:1em;font-size:max(11px,1.3cqw);color:var(--nf);font-weight:300;line-height:1.3;min-width:0;overflow:hidden}
+  .pane-under b{color:var(--fo);font-weight:600;display:block;font-size:1.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pane-under span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  /* the under-poster badge row — the audio logo, the
+     codec's proper name, the resolution tier and the
+     channels, white on the blue, ONE row that never
+     wraps; the pane clips what does not fit (the box
+     never moves). The logos are the vendors' own
+     sourced artwork (app.js), the identical strings
+     the server embeds. */
+  .badge-row{display:inline-flex;align-items:center;gap:.85em;color:#fff;font-weight:700;letter-spacing:.14em;white-space:nowrap}
+  .badge-row .badge-logo{height:1em;width:auto;display:block;flex:none}
+  /* in the browse pane the row would stack and clip —
+     .pane-under span{display:block} above outranks
+     .badge-row on specificity, so each part would
+     stand on its own line, and the unscaled row is
+     wider than the pane anyway. The pane-context
+     rules win the specificity back and scale the
+     whole row to fit the pane, in two steps: first
+     each lockup is sized by its main wordmark line
+     against the row type (the per-tier heights below,
+     identical to the detail rules), so the letters
+     sit level with HEVC · 4K · 5.1; then the balanced
+     row scales as ONE unit to fit — the widest row
+     governs the single scale, so sizes never jump
+     between titles. The browse row keeps its one fit
+     scale (.8em), and the row is CENTRED under the
+     poster, balanced across the poster's width.
+     The detail row (.detail-badges, under the detail
+     poster) is not a .pane-under: it carries the same
+     sizing at its own font size (the detail rules
+     below).
+     Symbol standard: one mark per family (the
+     double-D for any Dolby format, the dts wordmark
+     for any DTS format), sized by the ONE rule on
+     .badge-row .badge-logo (1em: in line with the row
+     type, like a capital letter beside it). */
+  .pane-under .badge-row{display:flex;justify-content:center;font-size:.8em}
+  .pane-under .badge-row .badge-txt{display:inline}
+  /* episodes level: the pane breathes wider, the frame goes 16:9 */
+  .v51-cols.at-episodes .pane{flex-basis:42%;max-width:680px}
+  .v51-cols.at-episodes .pane-frame{aspect-ratio:16/9}
+  .v51-cols.at-episodes .pane-layer .poster{object-fit:contain}
+  .v51-cols.at-episodes .pane-layer .poster{padding:6% 9%}
+  .v51-window{
+    flex:1 1 auto;min-width:0;overflow:hidden;position:relative;
+    -webkit-mask-image:linear-gradient(180deg,#000,#000 93%,transparent);
+            mask-image:linear-gradient(180deg,#000,#000 93%,transparent);
+  }
+  .v51-window[hidden]{display:none}
+  /* the browse level swap glides — the outgoing
+     window is pinned where it stands (.swap-pin; its
+     geometry is set inline by the engine) while both
+     windows crossfade and slide ~200 ms ease-out
+     (.swap-move). Containers only: no transition is added
+     to any row or focus carrier, so focus still lands the
+     same frame it is set, and the pane's
+     own widening at the episodes level rides its own
+     240 ms transitions alongside. */
+  .v51-window.swap-pin{position:absolute;z-index:2}
+  .v51-window.swap-move{transition:opacity 200ms ease-out,transform 200ms ease-out}
+  .list-track{will-change:transform;transition:transform 240ms var(--ease)}
+  .row{
+    display:flex;flex-direction:column;justify-content:center;
+    padding-left:.6em;cursor:pointer;overflow:hidden;
+    height:var(--u,3rem);
+    transform-origin:left center;
+    transition:height 240ms var(--ease),transform 240ms var(--ease);
+  }
+  .row .r-title{
+    font-size:max(13px,1.77cqw);font-weight:300;color:var(--nf);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;
+    transition:color .15s;
+  }
+  .row .r-sub{
+    font-size:max(10px,1.3cqw);font-weight:400;color:var(--nf);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    height:0;margin-top:0;opacity:0;transform:translateY(-.2em);transition:opacity .2s,transform .24s,height .24s,margin .24s;
+  }
+  .row .badge{color:var(--sel);font-weight:700;font-size:.82em;margin-right:.5em;vertical-align:.1em}
+  /* selection is a pop, not a box */
+  .row.focused{height:calc(var(--u,3rem)*2);transform:scale(1.035)}
+  .row.focused .r-title{
+    color:var(--fo);font-weight:700;font-size:max(17px,2.4cqw);
+    padding-bottom:.14em;
+    background-image:linear-gradient(90deg,var(--fo),transparent 88%);
+    background-repeat:no-repeat;background-position:0 100%;
+    background-size:100% max(2px,.09cqw);
+  }
+  .stage.light .row.focused .r-title{background-image:linear-gradient(90deg,var(--fo),transparent 88%)}
+  .row.focused .r-sub{opacity:1;transform:none;color:var(--nf);height:1.35em;margin-top:.28em}
+  .screen:not(.light-screen) .row.focused .r-sub{color:rgba(255,255,255,.85)}
+  .stage.light .row.focused .r-sub{color:var(--nf)}
+  .v51-foot{
+    position:absolute;left:6.25%;right:6.25%;bottom:5.5%;
+    display:flex;justify-content:space-between;align-items:baseline;gap:1rem;
+    font-size:max(10px,1.2cqw);color:var(--nf-soft);font-weight:300;
+  }
+  .v51-foot .v51-count{color:var(--nf);white-space:nowrap}
+
+  /* ---------- DETAIL (item page) ---------- */
+  .detail-cols{position:absolute;left:6.25%;right:6.25%;top:15%;bottom:6%;display:flex;gap:5.5%;align-items:flex-start;overflow:hidden}
+  .detail-rail{flex:0 0 21%;max-width:300px;min-width:0}
+  .detail-rail .pane-frame{box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  /* WEB: the detail screen's own back — plain text in
+     the one back language, standing in the rail above
+     the poster, the family of the browse screens'
+     backlink above their pane. No pill, no border, no
+     fill: the same bold white words as every other
+     back on the face. In the rail's flow, so it
+     rides the rail at every window shape. A mouse
+     surface only: app.ts wires its hover to the pop
+     and its click to the remote's own Back press. */
+  .detail-back{
+    appearance:none;font-family:inherit;background:none;border:none;
+    color:var(--fo);font-weight:700;font-size:max(11px,1.3cqw);line-height:1.1;
+    padding:0;text-align:left;transform-origin:left center;
+    margin-bottom:max(8px,.7cqw);
+  }
+  /* the badge row stands in the detail rail, directly
+     under the poster, above the plain specs. Symbol
+     standard sizing (the one 1em rule above), and the
+     row is CENTRED under the poster, balanced across
+     the poster's width. */
+  .detail-badges{margin-top:1.2em;font-size:max(10px,1.25cqw)}
+  .detail-badges .badge-row{display:flex;justify-content:center}
+  .rail-specs{margin-top:.9em;display:flex;flex-direction:column;align-items:center;gap:.32em;font-size:max(9.5px,1.1cqw);font-weight:400;color:var(--nf);letter-spacing:.02em}
+  .detail-main{flex:1 1 auto;min-width:0;padding-top:.2rem}
+  .detail-plot{margin:0;font-size:max(11px,1.2cqw);line-height:1.3;font-weight:300;color:var(--nf);max-width:36em}
+  .screen .detail-plot{color:rgba(255,255,255,.82)}
+  .stage.light .detail-plot{color:var(--nf)}
+  /* buttons never paint the WebView's native focus ring —
+     the white box. Focus in this app is the .focused class only
+     (lit + underlined); DOM focus is suppressed in app.js too. */
+  button:focus,button:focus-visible{outline:none}
+  .detail-actions{margin-top:1.3em;display:flex;gap:1.9em;flex-wrap:wrap;align-items:center}
+  /* NO transition on the detail screen's focus carriers —
+     the class flips instantly, but a 240 ms scale animation left
+     the loud marker finishing the PREVIOUS step at walking pace,
+     so the indicator trailed the selection by one. The indicator
+     lands the same frame as the press. */
+  .detail-actions button{
+    appearance:none;background:none;border:none;color:var(--nf);cursor:pointer;
+    padding:.3em .1em;position:relative;display:inline-flex;align-items:center;justify-content:center;
+    min-height:0;
+  }
+  .detail-actions button svg{width:max(18px,2.2cqw);height:max(18px,2.2cqw);display:block;fill:currentColor}
+  .detail-actions button.ic-outline svg{fill:none;stroke:currentColor}
+  .detail-actions button.focused{color:var(--fo);transform:scale(1.12)}
+  .detail-actions button.focused::after{content:"";position:absolute;left:0;right:0;bottom:-.3em;height:.14em;background:var(--fo)}
+  .detail-actions button.on{color:var(--fo)}
+  /* in the cast, the state lights dim — no icon reads
+     as selected while the cast holds the focus. */
+  .detail-actions.in-cast button.on{color:var(--nf)}
+  .detail-actions button[data-act="back"]{color:var(--fo)}
+  .detail-actions .back-word{font-size:max(12px,1.5cqw);font-weight:700}
+  .detail-actions button.focused .back-word{font-weight:700}
+  .sub-menu{margin-top:1em;display:none;flex-direction:column;align-items:flex-start;gap:.1em}
+  .sub-menu.on{display:flex}
+  .sub-opt{
+    appearance:none;background:none;border:none;cursor:pointer;text-align:left;min-height:0;
+    color:var(--nf);font-size:max(11px,1.35cqw);font-weight:300;padding:.28em .1em;
+    transform-origin:left center;
+  }
+  .sub-opt.on{color:var(--fo);font-weight:700}
+  .sub-opt.focused{color:var(--fo);transform:scale(1.08)}
+  .sub-opt.disabled{opacity:.45;cursor:default}
+  /* cast band: ONE standardized rectangle for every card, paged —
+     photo and no-photo placeholder alike locked to the same box */
+  .cast-head{margin:1.5em 0 .6em;font-size:max(11px,1.5cqw);font-weight:300;color:var(--nf);letter-spacing:.05em}
+  .cast-head b{color:var(--fo);font-weight:600}
+  .cast-band{display:flex;align-items:center;gap:.6em;padding-right:2.6em;--castw:max(72px,8.28cqw);--casth:max(108px,12.42cqw)}
+  .cast-band:has(#castPrev:not(.off)){margin-left:-2.6em}
+  .cast-row{display:flex;gap:.8em;flex:1 1 auto;min-width:0;align-items:flex-start}
+  .cast-person{flex:0 0 var(--castw);width:var(--castw);min-width:var(--castw);max-width:var(--castw);text-align:center;font-size:max(10px,1.15cqw)}
+  .cast-person[hidden]{display:none}
+  .cast-face{
+    width:100%;height:var(--casth);aspect-ratio:2/3;border-radius:.28rem;object-fit:cover;object-position:center top;display:block;overflow:hidden;flex:none;
+    box-shadow:0 8px 20px rgba(0,0,0,.35);color:#fff;
+  }
+  /* a focused cast member pops — the app's one
+     selection language (a pop, never a box) */
+  .cast-person.focused .cast-face{transform:scale(1.07)}
+  .cast-person.focused .cast-name{font-weight:700}
+  img.cast-face{max-width:100%}
+  .cast-face img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+  .cast-initial{display:flex;align-items:center;justify-content:center;background:linear-gradient(168deg,var(--p1,#1D6E8C),var(--p2,#0A3247));font-size:2.2em;font-weight:300;width:100%;height:var(--casth);max-width:100%;max-height:var(--casth)}
+  .cast-name{display:block;margin-top:.55em;height:2.4em;overflow:hidden;font-size:1.02em;font-weight:600;color:var(--fo);line-height:1.2}
+  .cast-role{display:block;margin-top:.15em;height:1.2em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.92em;font-weight:300;color:var(--nf);line-height:1.2}
+  .cast-nav{
+    appearance:none;background:none;border:none;cursor:pointer;flex:0 0 auto;min-height:0;
+    width:2em;height:3.2em;padding:0;color:var(--nf);
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:color .18s,transform 240ms var(--ease),opacity .18s;
+  }
+  .cast-nav svg{width:1.6em;height:1.6em;display:block}
+  .cast-nav.focused{color:var(--fo);transform:scale(1.15)}
+  .cast-nav.off{display:none;pointer-events:none}
+
+  /* ---------- SETTINGS ---------- */
+  .set-cols{position:absolute;left:6.25%;right:6.25%;top:15%;bottom:7%;display:flex;gap:5.5%;align-items:flex-start}
+  .set-side{flex:0 0 26%}
+  .set-side h3{margin:.1em 0 .5em;font-size:max(16px,2.4cqw);font-weight:700;color:var(--fo)}
+  .set-side p{margin:0;font-size:max(11px,1.25cqw);line-height:1.35;font-weight:300;color:var(--nf)}
+  .set-window{flex:1 1 auto;min-width:0;height:100%;overflow:hidden;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 5%,#000 95%,transparent);
+            mask-image:linear-gradient(180deg,transparent,#000 5%,#000 95%,transparent)}
+  .set-track{will-change:transform;transition:transform 240ms var(--ease)}
+  .set-group-h{
+    font-size:max(10px,1.25cqw);font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--nf);padding:1em 0 .3em .6em;
+  }
+  .set-group-h:first-child{padding-top:.2em}
+  .set-row{
+    min-height:var(--u,3rem);display:flex;align-items:center;justify-content:space-between;gap:1.2em;
+    padding:.4em 0 .4em .6em;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06);
+    transform-origin:left center;transition:transform 240ms var(--ease);
+  }
+  .stage.light .set-row{border-bottom-color:rgba(16,34,47,.08)}
+  .set-row .s-name{font-size:max(12px,1.55cqw);font-weight:300;color:var(--nf);white-space:nowrap;transition:color .15s}
+  .set-row .s-hint{display:block;font-size:.74em;color:var(--nf-soft);margin-top:.2em;white-space:normal;max-width:24em;line-height:1.3}
+  .set-row .s-val{font-size:max(11px,1.3cqw);font-weight:400;color:var(--nf);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .set-row.focused .s-name{color:var(--fo);font-weight:700}
+  .set-row.focused .s-val{color:var(--fo)}
+  .set-row.off{cursor:default}
+  .switch{position:relative;width:2.6em;height:1.35em;border-radius:99px;background:rgba(255,255,255,.22);flex:none;transition:background .2s,transform 240ms var(--ease);display:inline-block}
+  .switch::after{content:"";position:absolute;top:.17em;left:.17em;width:1.01em;height:1.01em;border-radius:50%;background:#fff;transition:left .2s}
+  .switch[aria-checked="true"]{background:var(--blue)}
+  .switch[aria-checked="true"]::after{left:1.42em}
+  .set-actions-row{display:flex;gap:2.2em;padding:1em 0 .4em .6em}
+  .set-actions-row span{font-size:max(12px,1.5cqw);font-weight:300;color:var(--nf);cursor:pointer;position:relative;transition:color .18s,transform 240ms var(--ease);transform-origin:left center;display:inline-block}
+  .set-actions-row span.focused{color:var(--fo);font-weight:700}
+  .set-actions-row span.focused::after{content:"";position:absolute;left:0;right:0;bottom:-.3em;height:.14em;background:var(--fo)}
+
+  /* ---------- TV scale on the stage (html.tv) — off by
+     default; Settings → Display → Always TV scale is
+     the only switch ---------- */
+  .stage.tv .home-menu{flex-basis:19%}
+  .stage.tv .home-menu li{font-size:max(15px,2.9cqw)}
+  .stage.tv .home-tile{width:18%}
+  .stage.tv .home-tile.tv-tile{display:block}
+  .stage.tv .home-posters{gap:2%}
+  .stage.tv .home-tile .cap{font-size:max(11px,1.4cqw)}
+  .stage.tv .row .r-title{font-size:max(15px,2cqw)}
+  .stage.tv .row.focused .r-title{font-size:max(19px,2.7cqw)}
+  .stage.tv .row .r-sub{font-size:max(12px,1.55cqw)}
+  .stage.tv .pane-label{font-size:max(13px,1.8cqw)}
+  .stage.tv .pane-under{font-size:max(12px,1.55cqw)}
+  .stage.tv .rail-specs{font-size:max(11px,1.4cqw)}
+  .stage.tv .detail-plot{font-size:max(13px,1.5cqw);line-height:1.4}
+  .stage.tv .cast-band{--castw:max(94.6px,11.18cqw);--casth:max(94.6px,11.18cqw)}
+  .stage.tv .cast-person{font-size:max(11px,1.3cqw)}
+  .stage.tv .cast-face{aspect-ratio:1/1}
+  .stage.tv .set-row .s-name{font-size:max(14px,1.85cqw)}
+  .stage.tv .set-row .s-val{font-size:max(12px,1.55cqw)}
+  .stage.tv .set-side h3{font-size:max(19px,2.9cqw)}
+  .stage.tv .backlink,.stage.tv .v51-foot{font-size:max(12px,1.45cqw)}
+
+  /* ---------- fullscreen player (Play takes the whole screen) ---------- */
+  .fs-player{position:fixed;inset:0;z-index:60;background:#000;display:none;color:#fff}
+  .fs-player.on{display:block}
+  .fs-player .fp-hud{
+    position:absolute;left:0;right:0;bottom:0;
+    padding:2.2em 6.25% 1.6em;
+    background:linear-gradient(180deg,transparent,rgba(2,12,18,.85) 45%);
+    font-size:max(12px,1.4cqw);
+    transition:opacity .45s ease;
+  }
+  .fs-player .fp-hud.dim{opacity:0}
+  .fs-player .fp-title{font-size:max(18px,2.6cqw);font-weight:700;margin-bottom:.55em}
+  .fs-player .fp-row{display:flex;align-items:center;gap:1.1em;font-weight:300;color:rgba(255,255,255,.85)}
+  .fs-player .fp-state{flex:none;min-width:1.6em;text-align:center}
+  .fs-player .fp-track{position:relative;flex:1;height:.32em;background:rgba(255,255,255,.22);border-radius:99px;overflow:visible;transition:height .18s ease,box-shadow .18s ease}
+  .fs-player .fp-track.focused{height:.52em;box-shadow:0 0 0 2px var(--selected)}
+  .fs-player .fp-fill{height:100%;width:0%;background:var(--selected);border-radius:99px;transition:width .3s linear;position:relative}
+  /* the knob: a round accent dot riding the
+     fill's head, centred on its right edge; the track's overflow
+     is visible so the dot stands proud of the bar */
+  .fs-player .fp-fill::after{content:"";position:absolute;right:0;top:50%;width:.95em;height:.95em;border-radius:50%;background:var(--selected);transform:translate(50%,-50%)}
+  /* press-chain seek preview: a ghost segment runs from the real
+     fill's edge to the pending target, with a marker line standing
+     on the target itself; the real fill never moves until commit */
+  .fs-player .fp-ghost{position:absolute;top:0;bottom:0;display:none;background:rgba(0,200,255,.38)}
+  .fs-player .fp-marker{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;display:none;background:#fff}
+  .fs-player .fp-time{flex:none;font-variant-numeric:tabular-nums}
+  .fs-player .fp-readout{margin-top:.7em;color:rgba(255,255,255,.92);font-weight:600;font-variant-numeric:tabular-nums}
+  .fs-player .fp-readout[hidden]{display:none}
+  /* the chip slot at the right end of the bar row: one
+     text-only pill — Next Episode, or Skip Intro inside the intro
+     zone; focus is lit-up only, no ring */
+  .fs-player .fp-chip{
+    flex:none;cursor:pointer;white-space:nowrap;
+    padding:.34em .85em;border-radius:999px;border:1px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);font-weight:400;
+  }
+  .fs-player .fp-chip[hidden]{display:none}
+  /* chip focus is lit-up only — full white on the
+     brighter ground, NO ring. The bar's ring is the
+     track's alone (the highlight rule: no box anywhere
+     except the progress bar) */
+  .fs-player .fp-chip.focused{color:#fff;background:rgba(255,255,255,.13)}
+  /* the chip's drawn skip_next icon (genuine
+     Material path) and its tighter icon padding */
+  .fs-player .fp-chip .fp-next-icon{height:1.05em;width:auto;display:block;fill:currentColor}
+  /* the CC pill is the same size as the Next Episode
+     pill — consistency: the Next (icon)
+     chip and the CC pill wear ONE pinned box — same width,
+     same height, border included. The Skip Intro text chip
+     keeps its natural width; it is not one of the two pills. */
+  .fs-player .fp-chip.icon{width:3.3em;height:1.95em;padding:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
+  .fs-player .fp-state .fp-state-icon{height:1.05em;width:auto;display:block;margin:0 auto;fill:currentColor}
+  /* the autoplay countdown card:
+     bottom-right, above the bar — the next episode's title,
+     its own chapter capture at 16:9, and the count, big.
+     The pill in the bar stays plain; the card carries the
+     countdown */
+  .fs-player .fp-next-card{
+    position:absolute;right:4%;bottom:19%;width:min(30%,430px);z-index:5;
+    background:#04182B;border-radius:14px;padding:1em 1.1em 1.05em;
+    box-shadow:0 12px 40px rgba(0,0,0,.55);color:#fff;
+    font-size:max(13px,1.5cqw);
+  }
+  .fs-player .fp-next-card[hidden]{display:none}
+  .fs-player .fp-next-title{font-weight:700;font-size:1.15em;margin-bottom:.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fs-player .fp-next-img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:rgba(255,255,255,.06)}
+  .fs-player .fp-next-img[hidden]{display:none}
+  .fs-player .fp-next-count{margin-top:.55em;color:rgba(255,255,255,.85);font-weight:300}
+  .fs-player .fp-next-count span{font-size:2.1em;font-weight:800;color:#fff;vertical-align:-.14em;margin-left:.12em}
+  /* caption overlay: the app renders captions itself —
+     a WebView's native HLS pipeline never renders page <track>s,
+     so the chosen track's cues are drawn here: above the video,
+     under the HUD, at a fixed offset the HUD's fade never moves */
+  .fs-player .fp-caption{
+    position:absolute;left:8%;right:8%;bottom:14%;
+    text-align:center;pointer-events:none;
+    font-size:max(16px,2cqw);font-weight:600;line-height:1.35;color:#fff;
+  }
+  .fs-player .fp-caption[hidden]{display:none}
+  .fs-player .fp-caption span{
+    background:rgba(0,0,0,.65);padding:.1em .45em;border-radius:.18em;
+    box-decoration-break:clone;-webkit-box-decoration-break:clone;
+    white-space:pre-line;
+  }
+
+  /* ---------- reduced motion: transitions and entry
+     animations off ---------- */
+  @media (prefers-reduced-motion:reduce){
+    .list-track,.set-track,.row,.row .r-sub,.pane,.pane-frame,.pane-layer,
+    .home-menu li,.detail-actions button,.sub-opt,.cast-nav,.set-row,.switch,
+    .home-preview.slide-in{transition:none;animation:none}
+    .screen.active{animation:none}
+    .fs-player.on,.fs-player .fp-next-card,.fs-player .fp-cc-panel,
+    .fs-player .fp-chip,.fs-player .fp-cc,.fs-player .fp-note,
+    .sub-menu.on,#castRow.page-in{animation:none}
+    .fs-player.closing{transition:none}
+  }
+</style>
+
+<style>
+  /* ---------- APP ADDITIONS ----------
+     Rules the live app adds over the stylesheet above:
+     real poster/capture <img>s in the frames, and the
+     real <video> inside the fullscreen player. */
+  .poster-img,.capture-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  /* the season-poster fallback inside the 16:9
+     capture frame is shown whole (contain), never
+     cover-cropped — the server web face's behaviour. Real
+     captures are exact 16:9 and keep cover above. */
+  .capture-img.capture-poster{object-fit:contain}
+  .capture.has-img{padding:0;background:none}
+  .capture.has-img::after{display:none}
+  #fpVideo{position:absolute;inset:0;width:100%;height:100%;background:#000}
+  .fp-note{margin-bottom:.7em;color:rgba(255,255,255,.75);font-weight:300}
+  .fp-track{cursor:pointer}
+  /* the CC pill in the bar row — the chip's own pill
+     styling, standing immediately right of the chip slot at
+     the row's right end; it exists only when the playing
+     item carries embedded text subtitle streams. "on" (a
+     track is chosen) deepens the pill and accents its rim;
+     focus is lit-up only, like the chip. The track panel
+     anchors above the row's right end, over the pill: a
+     dark card whose rows name the pick with a check. */
+  .fs-player .fp-row{position:relative}
+  .fs-player .fp-cc{
+    flex:none;cursor:pointer;white-space:nowrap;
+    /* the Next pill's pinned box (see .fp-chip.icon) */
+    width:3.3em;height:1.95em;padding:0;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+    border-radius:999px;border:1px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);font-weight:700;
+  }
+  .fs-player .fp-cc[hidden]{display:none}
+  .fs-player .fp-cc.on{color:#fff;border-color:var(--selected);background:rgba(255,255,255,.13)}
+  /* CC focus is lit-up only, like the chip — no ring */
+  .fs-player .fp-cc.focused{color:#fff;background:rgba(255,255,255,.13)}
+  .fs-player .fp-cc-panel{
+    position:absolute;right:0;bottom:calc(100% + .55em);z-index:5;
+    min-width:11.5em;padding:.5em 0;border-radius:.55em;
+    background:rgba(4,24,43,.97);border:1px solid rgba(255,255,255,.35);
+    box-shadow:0 .6em 2.2em rgba(0,0,0,.55);
+  }
+  .fs-player .fp-cc-panel[hidden]{display:none}
+  .fs-player .fp-cc-opt{
+    display:flex;align-items:center;gap:.55em;width:100%;
+    padding:.42em 1.05em;border:0;background:none;cursor:pointer;
+    font:inherit;font-weight:300;text-align:left;color:rgba(255,255,255,.88);
+  }
+  .fs-player .fp-cc-opt .cc-check{flex:none;width:1em;color:var(--selected);font-weight:700}
+  .fs-player .fp-cc-opt.cur{font-weight:700;color:#fff}
+  .fs-player .fp-cc-opt.focused{background:rgba(255,255,255,.12);color:#fff}
+  /* one motion language for everything that APPEARS:
+     a short fade, panels with a small rise, on the CONTAINER
+     only. State and focus still flip synchronously in JS; no
+     row and no focus carrier ever transitions.
+     Entry animations ride the display flip itself (an element
+     leaving display:none restarts its animation), so showing
+     a panel needs no JS timing. The player's close is the one
+     exception: exitPlayer adds .closing and the .on removal
+     lands a beat later, purely visual — teardown is instant. */
+  @keyframes fade-in{from{opacity:0}to{opacity:1}}
+  @keyframes rise-in{from{opacity:0;transform:translateY(.35em)}to{opacity:1;transform:translateY(0)}}
+  .fs-player.on{animation:fade-in .16s ease-out}
+  .fs-player.closing{opacity:0;transition:opacity .14s ease-out}
+  .fs-player .fp-next-card:not([hidden]){animation:rise-in .2s ease-out}
+  .fs-player .fp-cc-panel:not([hidden]){animation:rise-in .18s ease-out}
+  .fs-player .fp-chip:not([hidden]){animation:fade-in .16s ease-out}
+  .fs-player .fp-cc:not([hidden]){animation:fade-in .16s ease-out}
+  .fs-player .fp-note:not([hidden]){animation:fade-in .16s ease-out}
+  .sub-menu.on{animation:rise-in .18s ease-out}
+  #castRow.page-in{animation:fade-in .2s ease-out}
+  /* Unfinished: the clock entry on the home menu — the
+     clock alone, no label, no leader line, clear air above it —
+     and this view's own description line under the poster:
+     time in first (normal weight), then the codec lighter. */
+  .home-menu li.clock-entry{
+    margin-top:.55em;margin-bottom:.1em;height:1.9em;
+    align-items:center;
+  }
+  .home-menu li.clock-entry svg{
+    width:1.05em;height:1.05em;display:block;flex:none;
+    fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .home-menu li.clock-entry.focused::after{content:none;display:none}
+  /* the leader line belongs to the library entries only:
+     Settings and Exit draw none — theirs led nowhere */
+  .home-menu li[data-act="settings"].focused::after,
+  .home-menu li[data-act="exit"].focused::after{content:none;display:none}
+  #scr-unfinished .pane-under .unf-timein{display:inline;white-space:normal;font-weight:600;color:var(--fo)}
+  #scr-unfinished .pane-under .unf-codec{display:inline;white-space:normal;font-weight:300;color:var(--nf)}
+  /* WEB: the mouse's affordance — everything a click acts on
+     wears the pointer. No sizing or layout lives here; the
+     outlay above is the TV face's own, untouched. */
+  .row, .home-menu li, #detailActions button, .sub-opt, .set-row,
+  .set-actions-row span, .fp-track, .fp-chip, .fp-cc, .fp-cc-opt,
+  .fp-next-card, #castPrev, #castNext, [data-backlink],
+  .s-head .s-search, .detail-back{cursor:pointer}
+  /* the header search pill is a focus carrier too: on
+     hover it wears the same pop the other carriers wear */
+  .s-head .s-search{transition:color .18s,transform 240ms var(--ease)}
+  .s-head .s-search.focused{color:var(--fo);border-color:var(--fo);transform:scale(1.08)}
+  /* the detail back is plain text like the other backs;
+     its hover is the pop only — no border, no fill */
+  .detail-back{transition:transform 240ms var(--ease)}
+  .detail-back.focused{transform:scale(1.08)}
+</style>
+</head>
+<body>
+
+  <!-- ================= THE APP ================= -->
+  <div class="stage" id="stage" tabindex="0" aria-label="GoFin. Use the arrow keys or the mouse to move, Enter or a click to open, Escape to go back.">
+
+    <!-- DESKTOP: where Exit leaves to — bare, no words -->
+    <div class="screen" id="scr-desktop" aria-label="Desktop. Press Escape to return to the app."></div>
+
+    <!-- HOME -->
+    <div class="screen active" id="scr-home">
+      <div class="s-head">
+        <span class="s-brand"><svg viewBox="0 0 64 48" aria-hidden="true"><path fill="#00C8FF" d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z"/></svg><span>GO<b>FIN</b></span></span>
+        <span class="spacer"></span>
+        <span class="s-search">Search the library…</span>
+        <span class="conn" id="connType"></span>
+        <span class="clock" data-clock>8:51 PM</span>
+      </div>
+      <div class="home-cols">
+        <nav class="home-menu" aria-label="Libraries">
+          <ul id="homeMenu">
+            <li data-act="unfinished" data-preview="unfinished" class="clock-entry" role="button" aria-label="Continue Watching"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></li>
+            <li data-act="movies" data-preview="lib-movies" class="focused">Movies</li>
+            <li data-act="tv" data-preview="lib-tv">TV Shows</li>
+            <li data-act="settings" data-preview="settings">Settings</li>
+            <li data-act="exit" data-preview="exit">Exit</li>
+          </ul>
+        </nav>
+        <div class="home-side" id="homeSide"></div>
+      </div>
+    </div>
+
+    <!-- UNFINISHED: Continue Watching + Up Next — the browse
+         two-pane layout itself: plain text rows in the right
+         pane (focused row bold, its browse-format meta line
+         under the title), the browse left pane opposite —
+         artwork + name, following focus — except its
+         description line under the poster is this view's own:
+         how far in the viewer left off, then the codec in a
+         lighter weight. Selecting an entry plays it, straight
+         to fullscreen. -->
+    <div class="screen" id="scr-unfinished">
+      <div class="fanart-bg" data-fanart aria-hidden="true"></div>
+      <div class="s-head">
+        <span class="s-brand"><svg viewBox="0 0 64 48" aria-hidden="true"><path fill="#00C8FF" d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z"/></svg><span>GO<b>FIN</b></span></span>
+        <span class="spacer"></span>
+        <span class="clock" data-clock>8:51 PM</span>
+      </div>
+      <div class="backlink" data-backlink>← Libraries</div>
+      <div class="v51-cols">
+        <div class="pane">
+          <div class="pane-frame" data-paneframe></div>
+          <div class="pane-under"><b data-panename></b><span data-panesub></span></div>
+        </div>
+        <div class="v51-window"><div class="list-track" data-track></div></div>
+      </div>
+    </div>
+
+    <!-- MOVIES -->
+    <div class="screen" id="scr-movies">
+      <div class="fanart-bg" data-fanart aria-hidden="true"></div>
+      <div class="s-head">
+        <span class="s-brand"><svg viewBox="0 0 64 48" aria-hidden="true"><path fill="#00C8FF" d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z"/></svg><span>GO<b>FIN</b></span></span>
+        <span class="spacer"></span>
+        <span class="clock" data-clock>8:51 PM</span>
+      </div>
+      <div class="backlink" data-backlink>← Libraries</div>
+      <div class="v51-cols">
+        <div class="pane">
+          <div class="pane-label">Movies</div>
+          <div class="pane-frame" data-paneframe></div>
+          <div class="pane-under" data-paneunder></div>
+        </div>
+        <div class="v51-window"><div class="list-track" data-track></div></div>
+      </div>
+      <div class="v51-foot"><span class="v51-count" data-count></span></div>
+    </div>
+
+    <!-- TV: the series wheel (seasons, then episodes in place) -->
+    <div class="screen" id="scr-tv">
+      <div class="fanart-bg" data-fanart aria-hidden="true"></div>
+      <div class="s-head">
+        <span class="s-brand"><svg viewBox="0 0 64 48" aria-hidden="true"><path fill="#00C8FF" d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z"/></svg><span>GO<b>FIN</b></span></span>
+        <span class="spacer"></span>
+        <span class="clock" data-clock>8:51 PM</span>
+      </div>
+      <div class="backlink" data-backlink>← Libraries</div>
+      <div class="v51-cols" id="tvCols">
+        <div class="pane">
+          <div class="pane-label" data-pane-label>The Test Show</div>
+          <div class="pane-frame" data-paneframe></div>
+          <div class="pane-under" data-paneunder></div>
+        </div>
+        <div class="v51-window" data-window="series"><div class="list-track" data-track></div></div>
+        <div class="v51-window" data-window="seasons" hidden><div class="list-track" data-track></div></div>
+        <div class="v51-window" data-window="episodes" hidden><div class="list-track" data-track></div></div>
+      </div>
+      <div class="v51-foot"><span class="v51-count" data-count></span></div>
+    </div>
+
+    <!-- SEARCH: the header pill made real. Right on a
+         menu opens it; the results stand in the browse two-pane
+         like a library list (poster pane left, rows right) —
+         no fanart layer and no count element here, by the same
+         choice the settings screen makes. -->
+    <div class="screen" id="scr-search">
+      <div class="s-head">
+        <span class="s-brand"><svg viewBox="0 0 64 48" aria-hidden="true"><path fill="#00C8FF" d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z"/></svg><span>GO<b>FIN</b></span></span>
+        <span class="spacer"></span>
+        <input class="s-search-input" id="searchInput" type="text" placeholder="Search the library…" autocomplete="off" aria-label="Search the library">
+        <span class="clock" data-clock>8:51 PM</span>
+      </div>
+      <div class="backlink" id="searchBack">← Back</div>
+      <div class="search-note" id="searchNote"></div>
+      <div class="v51-cols">
+        <div class="pane">
+          <div class="pane-label">Search</div>
+          <div class="pane-frame" data-paneframe></div>
+          <div class="pane-under"><b data-panename></b><span data-panesub></span></div>
+        </div>
+        <div class="v51-window"><div class="list-track" data-track></div></div>
+      </div>
+    </div>
+
+    <!-- DETAIL -->
+    <div class="screen" id="scr-detail">
+      <div class="fanart-bg" data-fanart aria-hidden="true"></div>
+      <div class="s-head">
+        <span class="s-brand"><svg viewBox="0 0 64 48" aria-hidden="true"><path fill="#00C8FF" d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z"/></svg><span>GO<b>FIN</b></span></span>
+        <span class="spacer"></span>
+        <span class="clock" data-clock>8:51 PM</span>
+      </div>
+      <div class="detail-cols">
+        <div class="detail-rail">
+          <button type="button" class="detail-back" id="detailBack">← Back</button>
+          <div class="pane-frame" id="detailFrame"></div>
+          <div class="detail-badges" id="detailBadges"></div>
+          <div class="rail-specs" id="detailSpecs"></div>
+        </div>
+        <div class="detail-main">
+          <p class="detail-plot" id="detailPlot"></p>
+          <div class="detail-actions" id="detailActions">
+            <button type="button" data-act="play" class="focused" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+            <button type="button" data-act="resume" class="ic-outline" aria-label="Resume" title="Resume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></button>
+            <button type="button" data-act="finished" class="ic-outline" aria-label="Mark finished" title="Mark finished" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+            <button type="button" data-act="like" aria-label="Thumbs up" title="Thumbs up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></button>
+            <button type="button" data-act="dislike" aria-label="Thumbs down" title="Thumbs down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 4h-4v12h4V4zM1 14c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.58-6.59c.37-.36.59-.86.59-1.41V5c0-1.1-.9-2-2-2H6c-.83 0-1.54.5-1.84 1.22L1.14 11.27c-.09.23-.14.47-.14.73v2z"/></svg></button>
+            <button type="button" data-act="subs" class="ic-outline" aria-label="Subtitles" title="Subtitles"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M10.6 10.1a2.35 2.35 0 1 0 0 3.8"/><path d="M17.1 10.1a2.35 2.35 0 1 0 0 3.8"/></svg></button>
+            <button type="button" data-act="back"><span class="back-word" id="detailBackWord">Back</span></button>
+          </div>
+          <div class="sub-menu" id="subMenu">
+            <button type="button" class="sub-opt on focused" data-sub="off">Off</button>
+            <button type="button" class="sub-opt" data-sub="en">English</button>
+            <button type="button" class="sub-opt" data-sub="es">Español</button>
+            <button type="button" class="sub-opt disabled" data-sub="bitmap" disabled title="Bitmap subtitle track — the browser player cannot show it">English (bitmap)</button>
+          </div>
+          <div class="cast-head"><b>Cast</b></div>
+          <div class="cast-band">
+            <button type="button" class="cast-nav off" id="castPrev" aria-label="Previous cast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5.5 8 12 14.5 18.5"/></svg></button>
+            <div class="cast-row" id="castRow"></div>
+            <button type="button" class="cast-nav" id="castNext" aria-label="More cast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9.5 5.5 16 12 9.5 18.5"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="screen" id="scr-settings">
+      <div class="s-head">
+        <span class="s-brand"><svg viewBox="0 0 64 48" aria-hidden="true"><path fill="#00C8FF" d="M10 36c4-14 14-26 30-32-2 10-1 20 6 32-6-3-12-4-18-4s-12 1-18 4Z"/></svg><span>GO<b>FIN</b></span></span>
+        <span class="spacer"></span>
+        <span class="clock" data-clock>8:51 PM</span>
+      </div>
+      <div class="set-cols">
+        <div class="set-side">
+          <h3>Settings</h3>
+          <p>Server, libraries and playback. Saved to a config file on the server — nothing to hand-edit. Changes take effect immediately, no restart needed, and library changes rescan when you save.</p>
+        </div>
+        <div class="set-window"><div class="set-track" id="setTrack">
+          <div class="set-group-h">General</div>
+          <div class="set-row focused" data-kind="value"><span class="s-name">Server name</span><span class="s-val">GoFin</span></div>
+          <div class="set-row" data-kind="value"><span class="s-name">User name<span class="s-hint">The one user the TV, phone and web apps sign in as.</span></span><span class="s-val">User</span></div>
+          <div class="set-row" data-kind="value"><span class="s-name">Password<span class="s-hint">Only its hash is ever stored.</span></span><span class="s-val">••••••••</span></div>
+          <div class="set-row" data-kind="cycle" data-key="theme" data-values="Dark|Light"><span class="s-name">Theme</span><span class="s-val">Dark</span></div>
+          <div class="set-row" data-kind="cycle" data-key="accent" data-values="Blue|Purple|Orange|Green|Red"><span class="s-name">Accent colour</span><span class="s-val">Blue</span></div>
+          <div class="set-group-h">Transcoding</div>
+          <div class="set-row" data-kind="switch"><span class="s-name">Transcoding enabled</span><span class="switch" role="switch" aria-checked="true" aria-label="Transcoding enabled"></span></div>
+          <div class="set-row" data-kind="value"><span class="s-name">ffmpeg path<span class="s-hint">Leave blank to find ffmpeg on the PATH.</span></span><span class="s-val">/usr/bin/ffmpeg</span></div>
+          <div class="set-row" data-kind="cycle" data-values="None (CPU)|VA-API (Intel GPU)"><span class="s-name">Hardware acceleration</span><span class="s-val">None (CPU)</span></div>
+          <div class="set-row" data-kind="value"><span class="s-name">VA-API device<span class="s-hint">If the device is missing or fails, transcoding falls back to the CPU automatically.</span></span><span class="s-val">/dev/dri/renderD128</span></div>
+          <div class="set-group-h">Metadata</div>
+          <div class="set-row" data-kind="value"><span class="s-name">TMDB API key<span class="s-hint">Blank = online metadata off — local artwork and .nfo files always work.</span></span><span class="s-val">—</span></div>
+          <div class="set-group-h">Libraries</div>
+          <div class="set-row" data-kind="value"><span class="s-name">Movies</span><span class="s-val">movies · /media/movies</span></div>
+          <div class="set-row" data-kind="value"><span class="s-name">TV Shows</span><span class="s-val">tvshows · /media/tv</span></div>
+          <div class="set-actions-row"><span data-setact="save">Save settings</span><span data-setact="rescan">Rescan libraries now</span></div>
+          <div class="set-group-h">Display — this browser only, never sent to the server</div>
+          <div class="set-row" data-kind="cycle" data-key="tvmode" data-values="Automatic (detect TV)|Always TV scale|Never TV scale"><span class="s-name">TV scale<span class="s-hint">Switched by what this browser announces itself as. “Always” is the escape hatch for a TV browser with a generic user agent.</span></span><span class="s-val">Automatic (detect TV)</span></div>
+        </div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FULLSCREEN PLAYER -->
+  <div class="fs-player" id="fsPlayer" role="dialog" aria-label="Player">
+    <video id="fpVideo" playsinline preload="auto" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="></video>
+    <div class="fp-caption" id="fpCaption" hidden><span id="fpCaptionText"></span></div>
+    <div class="fp-hud">
+      <div class="fp-note" id="fpNote" hidden></div>
+      <div class="fp-title" id="fpTitle"></div>
+      <div class="fp-row">
+        <span class="fp-state" id="fpState">Playing</span>
+        <div class="fp-track" id="fpTrack"><div class="fp-fill" id="fpFill"></div><div class="fp-ghost" id="fpGhost"></div><div class="fp-marker" id="fpMarker"></div></div>
+        <span class="fp-time" id="fpTime">0:00 / 1:30</span>
+        <span class="fp-chip" id="fpChip" role="button" hidden></span>
+        <span class="fp-cc" id="fpCC" role="button" hidden>CC</span>
+        <div class="fp-cc-panel" id="fpCCPanel" hidden></div>
+      </div>
+      <div class="fp-readout" id="fpReadout" hidden></div>
+    </div>
+    <div class="fp-next-card" id="fpNextCard" hidden>
+      <div class="fp-next-title" id="fpNextTitle"></div>
+      <img class="fp-next-img" id="fpNextImg" alt="">
+      <div class="fp-next-count">Playing in <span id="fpNextCount">10</span></div>
+    </div>
+  </div>
+
+<script src="hls.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

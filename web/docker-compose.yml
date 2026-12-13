@@ -1,0 +1,8 @@
+services:
+  gofin-web-ts:
+    build: .
+    image: gofin-web-ts
+    container_name: gofin-web-ts
+    ports:
+      - "8084:8084"
+    restart: unless-stopped
